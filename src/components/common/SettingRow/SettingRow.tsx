@@ -263,6 +263,7 @@ export function SettingSlider({
   onCommit,
   editable,
   trackFill,
+  fillColor,
   disabled,
   icon,
   iconLeading,
@@ -293,6 +294,8 @@ export function SettingSlider({
   onCommit?: (value: number) => void;
   editable?: boolean;
   trackFill?: boolean | number;
+  /** CSS color of the filled part of the track; see Slider. */
+  fillColor?: string;
   disabled?: boolean;
   anchorId?: string;
   ariaLabel?: string;
@@ -333,6 +336,7 @@ export function SettingSlider({
         onCommit={onCommit}
         editable={editable}
         trackFill={trackFill}
+        fillColor={fillColor}
         disabled={disabled}
         ariaLabel={ariaLabel ?? label}
         mixed={mixed}

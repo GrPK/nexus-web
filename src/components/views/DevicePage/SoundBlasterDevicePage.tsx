@@ -63,6 +63,9 @@ const CHANNELS: Record<string, string> = {
 };
 
 const pct = (v: number) => `${Math.round(v)}%`;
+// A muted mixer channel or an off monitoring line paints its fill in the track's own color, so the level reads unfilled.
+// (Slider always fills since the level style became its only style; a false `trackFill` no longer clears it.)
+const OFF_FILL = 'var(--border-strong)';
 
 /** A parameter's value, 0 when the device did not answer for it. */
 const val = (state: SoundBlasterState, family: number, id: number) => state.values[paramKey(family, id)] ?? 0;
@@ -521,7 +524,7 @@ function MixerRow({ channel, change }: { channel: SoundBlasterMixerChannel; chan
       max={100}
       formatValue={pct}
       // Not disabled while muted: that would disable the mute button beside the name too. Windows keeps the level while muted.
-      trackFill={!channel.muted}
+      fillColor={channel.muted ? OFF_FILL : undefined}
       value={drag ?? Math.round(channel.volume * 100)}
       labelSuffix={(
         <button
@@ -564,7 +567,7 @@ function MonitoringRow({ line, change }: { line: SoundBlasterMonitorLine; change
       max={100}
       formatValue={pct}
       // Like the mixer: not disabled while off, so the switch beside the name stays usable; the card keeps the level.
-      trackFill={line.on}
+      fillColor={line.on ? undefined : OFF_FILL}
       value={drag ?? Math.round(line.level * 100)}
       labelSuffix={(
         <button
