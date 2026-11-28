@@ -1,10 +1,9 @@
 // Flat drawings of a ROG Astral card for its device page, plain SVG: the card from
 // the side and from its end (Level Sense turns them), the curved arrows that light up
-// the way the card moved, the card's 12V-2x6 power connector with each pin's
-// current colored by its state (Power detector), and the circuit board with its
-// temperatures around the GPU chip (Thermal map).
+// the way the card moved, and the card's 12V-2x6 power connector with each pin's
+// current colored by its state (Power detector).
 import { useId, type ReactNode } from 'react';
-import { BOARD_SPOTS, connectorTone, heatColor, type BoardSpot, type PinTone, type StageExtent } from './astralUtils';
+import { connectorTone, type PinTone, type StageExtent } from './astralUtils';
 
 // Ids inside an inline SVG are page-wide, so each drawing prefixes its own.
 function useSvgIds(): (name: string) => string {
@@ -231,112 +230,6 @@ export function AstralConnector({ pins, label }: ConnectorProps) {
         <rect x="214" y="208" width="212" height="22" rx="6" fill="#1c1f24" stroke="#4b525c" strokeWidth="2" />
         {[0, 1, 2, 3].map(i => <rect key={i} x={236 + i * 46} y="213" width="30" height="12" rx="3" fill="#0b0c0f" />)}
       </g>
-    </svg>
-  );
-}
-
-// ── Thermal map ─────────────────────────────────────────────────────────────────
-
-/** Where a reading sits: one of the four board zones around the GPU, or the GPU itself. */
-export type BoardSpotKey = BoardSpot | 'gpu';
-
-export interface BoardReading {
-  spot: BoardSpotKey;
-  /** In °C, for the color; absent without a reading. */
-  celsius?: number;
-  /** The reading as shown, in the user's unit. */
-  text: string;
-  /** The spot's name, shown above its reading. */
-  name: string;
-  /** A smaller second reading under the first (the hot spot under the GPU core). */
-  second?: { name: string; text: string };
-}
-
-type Rect = readonly [x: number, y: number, w: number, h: number];
-
-const PANEL = '#111418';
-const PANEL_EDGE = '#262b32';
-const READING_TEXT = '#f5f6f7';
-const READING_NAME = '#c3c9d1';
-const NO_READING = '#4b525c';
-const INSET_EDGE = '#ffffff';
-
-// GPU Tweak III's thermal map, simplified: the GPU in the middle and a block for each board zone around it. Top and bottom
-// are the same block mirrored about the GPU, and so are left and right.
-const DIE: Rect = [234, 104, 172, 172];
-const ZONE_AT: Record<BoardSpot, Rect> = {
-  top: [234, 24, 172, 64],
-  bottom: [234, 292, 172, 64],
-  left: [68, 104, 150, 172],
-  right: [422, 104, 150, 172],
-};
-
-/**
- * The thermal map in GPU Tweak III's style: the GPU chip in the middle with its core temperature (and the hot spot under it),
- * and the four board zones around it, each block in its temperature's color.
- */
-export function AstralBoardMap({ readings, label }: { readings: readonly BoardReading[]; label: string }) {
-  const id = useSvgIds();
-  const [dx, dy, ds] = DIE;
-  const gpu = readings.find(r => r.spot === 'gpu');
-  const gpuColor = gpu?.celsius === undefined ? undefined : heatColor(gpu.celsius);
-  return (
-    <svg viewBox="0 0 640 380" xmlns="http://www.w3.org/2000/svg" role="group" aria-label={label}>
-      <defs>
-        <filter id={id('glow')} x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation="10" />
-        </filter>
-        <linearGradient id={id('die')} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#3f4752" /><stop offset="0.5" stopColor="#1b1f25" /><stop offset="1" stopColor="#262b33" />
-        </linearGradient>
-        {gpuColor && (
-          <radialGradient id={id('die-glow')}>
-            <stop offset="0" stopColor={gpuColor} stopOpacity="0.45" /><stop offset="1" stopColor={gpuColor} stopOpacity="0" />
-          </radialGradient>
-        )}
-      </defs>
-      <rect x="16" y="8" width="608" height="364" rx="18" fill={PANEL} stroke={PANEL_EDGE} strokeWidth="1.5" />
-
-      {/* the board zones, each in its temperature's color */}
-      {BOARD_SPOTS.map(spot => {
-        const r = readings.find(x => x.spot === spot);
-        const [x, y, w, h] = ZONE_AT[spot];
-        const color = r?.celsius === undefined ? undefined : heatColor(r.celsius);
-        const cx = x + w / 2;
-        const cy = y + h / 2;
-        return (
-          <g key={spot} role="group" aria-label={r ? `${r.name}, ${r.text}` : undefined}>
-            {color && <rect x={x} y={y} width={w} height={h} rx="12" fill={color} fillOpacity="0.4" filter={`url(#${id('glow')})`} />}
-            <rect x={x} y={y} width={w} height={h} rx="12" fill={color ?? PANEL} fillOpacity={color ? 0.16 : 1} stroke={color ?? NO_READING} strokeWidth="1.6" />
-            <rect x={x + 6} y={y + 6} width={w - 12} height={h - 12} rx="8" fill="none" stroke={INSET_EDGE} strokeOpacity="0.08" />
-            {r && (
-              <>
-                <text x={cx} y={cy - 8} textAnchor="middle" fontFamily={FONT} fontSize="12" fill={READING_NAME}>{r.name}</text>
-                <text x={cx} y={cy + 17} textAnchor="middle" fontFamily={FONT} fontSize="22" fontWeight="700" fill={READING_TEXT}>{r.text}</text>
-              </>
-            )}
-          </g>
-        );
-      })}
-
-      {/* the GPU chip: glossy, framed like a package, the core temperature large and the hot spot under it */}
-      {gpuColor && <circle cx={dx + ds / 2} cy={dy + ds / 2} r="130" fill={`url(#${id('die-glow')})`} />}
-      <rect x={dx - 8} y={dy - 8} width={ds + 16} height={ds + 16} rx="14" fill="none" stroke="#3a4049" strokeWidth="1.2" />
-      <rect x={dx} y={dy} width={ds} height={ds} rx="10" fill={`url(#${id('die')})`} stroke={gpuColor ?? '#5a636e'} strokeWidth="1.6" />
-      <path d={`M${dx + 10} ${dy} H${dx + ds * 0.62} L${dx} ${dy + ds * 0.62} V${dy + 10} Q${dx} ${dy} ${dx + 10} ${dy} Z`} fill="#fff" fillOpacity="0.05" />
-      {gpu && (
-        <g role="group" aria-label={[`${gpu.name}, ${gpu.text}`, gpu.second && `${gpu.second.name}, ${gpu.second.text}`].filter(Boolean).join(', ')}>
-          {/* without the hot spot line the two lines sit in the middle of the chip */}
-          <text x={dx + ds / 2} y={dy + (gpu.second ? 58 : 66)} textAnchor="middle" fontFamily={FONT} fontSize="13" fill={READING_NAME}>{gpu.name}</text>
-          <text x={dx + ds / 2} y={dy + (gpu.second ? 98 : 106)} textAnchor="middle" fontFamily={FONT} fontSize="34" fontWeight="700" fill={READING_TEXT}>{gpu.text}</text>
-          {gpu.second && (
-            <text x={dx + ds / 2} y={dy + 128} textAnchor="middle" fontFamily={FONT} fontSize="13" fill={READING_NAME}>
-              <tspan>{gpu.second.name}</tspan>
-              <tspan dx="6" fill={READING_TEXT} fontWeight="600">{gpu.second.text}</tspan>
-            </text>
-          )}
-        </g>
-      )}
     </svg>
   );
 }
