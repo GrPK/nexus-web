@@ -15,7 +15,10 @@ export interface SoundBlasterState {
   sbx: boolean;
   /** Scout Mode; SBX is off while it is on. */
   scout: boolean;
+  /** The mic processing (CrystalVoice) is on. */
   voiceClarity: boolean;
+  /** The device has the CrystalVoice master switch. Absent from older services. */
+  voiceClarityMaster?: boolean;
   /** DSP parameters by "family:id" in hex, e.g. "96:07" (Crystalizer on). Only the ones the device answered. */
   values: Record<string, number>;
   output?: SoundBlasterOutput;
@@ -65,11 +68,15 @@ export interface SoundBlasterMonitorLine {
   name: string;
   /** Heard on the output. */
   on: boolean;
-  /** 0 to 1, the scale of Creative App's slider. */
+  /** 0 to 1, the scale of Creative App's slider; the louder channel. */
   level: number;
   db: number;
   minDb: number;
   maxDb: number;
+  /** Each channel's dB (left, right). */
+  channelDb?: number[];
+  /** -1 (left only) to +1 (right only), 0 centred; null when the line is not stereo. */
+  balance?: number | null;
 }
 
 /** Parameter families: playback (SBX and EQ), recording (mic), decoder. */
@@ -109,8 +116,11 @@ export const setSoundBlasterMicEq = (preset: string) => postService<SoundBlaster
 export const setSoundBlasterMixer = (id: string, patch: { volume?: number; muted?: boolean }) =>
   postService<SoundBlasterState>(`${BASE}/mixer`, { id, ...patch });
 
-export const setSoundBlasterMonitoring = (name: string, patch: { level?: number; on?: boolean }) =>
+export const setSoundBlasterMonitoring = (name: string, patch: { level?: number; balance?: number; on?: boolean }) =>
   postService<SoundBlasterState>(`${BASE}/monitoring`, { name, ...patch });
+
+/** The CrystalVoice master: off remembers which mic switches were on, on puts them back. */
+export const setSoundBlasterVoiceClarity = (enabled: boolean) => postService<SoundBlasterState>(`${BASE}/voice-clarity`, { enabled });
 
 /** Keeps the current playback settings under a name; the same name replaces it. */
 export const saveSoundBlasterMode = (name: string) => postService<SoundBlasterState>(`${BASE}/modes`, { name });
