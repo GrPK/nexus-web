@@ -1,13 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AstroA50State } from '../../../api/astroA50';
-import { ASTRO_A50_POLL_MS, useAstroA50 } from './useAstroA50';
+import { ASTRO_A50_FAILED_KEY, ASTRO_A50_POLL_MS, useAstroA50 } from './useAstroA50';
 
 const api = vi.hoisted(() => ({ fetchAstroA50: vi.fn() }));
 vi.mock('../../../api/astroA50', () => api);
 
 const st = (batteryPercent: number): AstroA50State => ({
-  present: true, headsetConnected: true, batteryPercent, batteryState: 'discharging', firmware: [],
+  present: true, headsetConnected: true, batteryPercent, batteryState: 'discharging', firmware: [], noiseGateOptions: [],
 });
 
 function deferred<T>() {
@@ -81,5 +81,38 @@ describe('useAstroA50', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(ASTRO_A50_POLL_MS * 2); });
     expect(result.current.state).toBeNull();
     expect(api.fetchAstroA50).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the state a write answers with', async () => {
+    const { result } = await mount();
+    let ok = false;
+    await act(async () => { ok = await result.current.change(async () => st(42)); });
+
+    expect(ok).toBe(true);
+    expect(result.current.state?.batteryPercent).toBe(42);
+    expect(result.current.failure).toBeNull();
+  });
+
+  it('reports a write the headset did not take, for a while', async () => {
+    const { result } = await mount();
+    let ok = true;
+    await act(async () => { ok = await result.current.change(async () => null); });
+
+    expect(ok).toBe(false);
+    expect(result.current.failure).toBe(ASTRO_A50_FAILED_KEY);
+    expect(result.current.state?.batteryPercent).toBe(80);
+    await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+    expect(result.current.failure).toBeNull();
+  });
+
+  it('drops a poll that began before a write started', async () => {
+    const { result } = await mount();
+    const poll = deferred<AstroA50State>();
+    api.fetchAstroA50.mockReturnValueOnce(poll.promise);
+    await act(async () => { await vi.advanceTimersByTimeAsync(ASTRO_A50_POLL_MS); });
+    await act(async () => { await result.current.change(async () => st(90)); });
+    await act(async () => { poll.resolve(st(20)); await vi.advanceTimersByTimeAsync(0); });
+
+    expect(result.current.state?.batteryPercent).toBe(90);
   });
 });
