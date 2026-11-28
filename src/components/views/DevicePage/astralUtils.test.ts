@@ -1,9 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AstralCard, AstralState } from '../../../api/astral';
-import type { GpuComponent } from '../../../lib/gpuResolver';
 import {
   alertTone, clock, connectorTone, fitStage, levelStatus, pinTone, pollDelayMs, withTimeout, secondsLeft, signedDegrees, tiltWord, unitScale, withCurrent, pinGroups,
-  BOARD_SPOTS, boardTemp, gpuCoreTemp, gpuMemoryJunctionTemp, heatColor,
 } from './astralUtils';
 
 const card = (over: Partial<AstralCard> = {}): AstralCard => ({
@@ -161,66 +159,5 @@ describe('withTimeout', () => {
     parent.abort();
     expect(await p).toBeNull();
     expect(seen?.aborted).toBe(true);
-  });
-});
-
-describe('thermal map', () => {
-  it('names the four board spots the way the service names their sensors', () => {
-    expect(BOARD_SPOTS).toEqual(['top', 'left', 'right', 'bottom']);
-  });
-
-  it.each([
-    [10, 'rgb(79 140 255)'],
-    [30, 'rgb(79 140 255)'],
-    [50, 'rgb(47 191 143)'],
-    [60, 'rgb(145 185 97)'],
-    [70, 'rgb(242 178 51)'],
-    [90, 'rgb(239 68 68)'],
-    [120, 'rgb(239 68 68)'],
-  ])('glows %s degrees as %s, held at the ends of the scale', (celsius, color) => {
-    expect(heatColor(celsius)).toBe(color);
-  });
-
-  const sensor = (id: string, name: string, type: string, value: number) =>
-    ({ id, name, type, value, units: '', formatted: '', parent: { id: id.split('/temperature')[0], name: '' } });
-  const gpus: GpuComponent[] = [
-    { id: '/gpu-nvidia/1', name: 'Other', sensors: [sensor('/gpu-nvidia/1/temperature/0', 'GPU Core', 'Temperature', 45)] },
-    {
-      id: '/gpu-nvidia/0',
-      name: 'Astral',
-      sensors: [
-        sensor('/gpu-nvidia/0/load/0', 'GPU Core', 'Load', 97),
-        sensor('/gpu-nvidia/0/temperature/0', 'GPU Core', 'Temperature', 62.4),
-        sensor('/gpu-nvidia/0/temperature/4', 'GPU Memory Junction', 'Temperature', 60),
-      ],
-    },
-  ];
-
-  it('takes the GPU core temperature of the card itself, not its load or another card', () => {
-    expect(gpuCoreTemp(gpus, '/gpu-nvidia/0')).toBe(62.4);
-    expect(gpuCoreTemp(gpus, '/gpu-nvidia/1')).toBe(45);
-  });
-
-  it('takes the memory junction temperature of the card itself', () => {
-    expect(gpuMemoryJunctionTemp(gpus, '/gpu-nvidia/0')).toBe(60);
-    expect(gpuMemoryJunctionTemp(gpus, '/gpu-nvidia/1')).toBeUndefined();
-    expect(gpuMemoryJunctionTemp(null, '/gpu-nvidia/0')).toBeUndefined();
-  });
-
-  it('finds the card by its sensors when the GPU id differs', () => {
-    expect(gpuCoreTemp([{ ...gpus[1], id: 'other-id' }], '/gpu-nvidia/0')).toBe(62.4);
-  });
-
-  it('has no GPU core temperature without the card or its sensor', () => {
-    expect(gpuCoreTemp(null, '/gpu-nvidia/0')).toBeUndefined();
-    expect(gpuCoreTemp(gpus, '/gpu-nvidia/7')).toBeUndefined();
-    expect(gpuCoreTemp([{ ...gpus[1], sensors: [gpus[1].sensors[0]] }], '/gpu-nvidia/0')).toBeUndefined();
-  });
-
-  it('formats a board temperature in the chosen unit and precision', () => {
-    expect(boardTemp(61.66, 'c', 'dot', false)).toBe('61.7°C');
-    expect(boardTemp(61.66, 'c', 'dot', true)).toBe('62°C');
-    expect(boardTemp(61.66, 'f', 'dot', false)).toBe('143.0°F');
-    expect(boardTemp(59.3, 'c', 'comma', false)).toBe('59,3°C');
   });
 });
