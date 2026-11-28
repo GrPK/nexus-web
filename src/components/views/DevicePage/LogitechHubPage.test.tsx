@@ -9,6 +9,7 @@ vi.mock('../../../lib/i18n', () => ({
 vi.mock('./LogitechMouseDevicePage', () => ({ LogitechMouseDevicePage: () => <div>mouse page</div> }));
 vi.mock('./LogitechKeyboardDevicePage', () => ({ LogitechKeyboardDevicePage: () => <div>keyboard page</div> }));
 vi.mock('./LogitechSpeakerDevicePage', () => ({ LogitechSpeakerDevicePage: () => <div>speaker page</div> }));
+vi.mock('./AstroA50DevicePage', () => ({ AstroA50DevicePage: () => <div>headset page</div> }));
 
 const member = (id: string, shortName: string) => ({
   key: `curated-${id}`,
@@ -40,6 +41,18 @@ describe('LogitechHubPage', () => {
     fireEvent.click(screen.getByText('G560'));
     expect(screen.getByText('speaker page')).toBeTruthy();
     expect(screen.queryByText('mouse page')).toBeNull();
+  });
+
+  it('gives the Astro A50 a tab after the Logitech devices', () => {
+    render(<LogitechHubPage members={[member('astro-a50', 'Astro A50'), member('logitech-speaker', 'Logitech G560')]} />);
+
+    expect(screen.getByText('speaker page')).toBeTruthy();
+    const tabs = screen.getAllByRole('tab').map(tab => tab.textContent);
+    expect(tabs).toEqual(['G560', 'Astro A50']);
+
+    fireEvent.click(screen.getByText('Astro A50'));
+    expect(screen.getByText('headset page')).toBeTruthy();
+    expect(screen.queryByText('speaker page')).toBeNull();
   });
 
   it('has no tab for a device that is not connected', () => {

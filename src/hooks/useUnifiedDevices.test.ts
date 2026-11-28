@@ -620,6 +620,26 @@ describe('sidebarDeviceName', () => {
     expect(sidebarDeviceName(hub)).toBe('Logitech');
   });
 
+  it('groups the Astro A50 headset with the other Logitech devices', () => {
+    mockUseDevices.mockReturnValue({
+      devices: [
+        makeHandlerRow({ id: 'logitech-mouse', name: 'Logitech G502 X PLUS', category: 'mouse', connected: true }),
+        makeHandlerRow({ id: 'astro-a50', name: 'Astro A50', category: 'headset', connected: true }),
+      ],
+      controlDevice: vi.fn(),
+    });
+
+    const { result } = renderHook(() => useUnifiedDevices(true));
+    const headset = result.current.unified.find(d => d.curatedId === 'astro-a50')!;
+
+    expect(headset.groupKey).toBe('logitech');
+    expect(result.current.unified.find(d => d.curatedId === 'logitech-mouse')!.groupKey).toBe('logitech');
+    expect(result.current.unified.some(d => d.key === 'logitech-hub')).toBe(true);
+    // Its name carries no "Logitech" prefix, so it keeps its own icon and its full name.
+    expect(headset.iconSrc).toBe('/assets/devices/headset.svg');
+    expect(sidebarDeviceName(headset)).toBe('Astro A50');
+  });
+
   it('keeps a lone Logitech device on its own row', () => {
     mockUseDevices.mockReturnValue({
       devices: [makeHandlerRow({ id: 'logitech-mouse', name: 'Logitech G502 X PLUS', category: 'mouse', connected: true })],

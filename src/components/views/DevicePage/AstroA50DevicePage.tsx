@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Headphones } from 'lucide-react';
 import type { AstroA50State } from '../../../api/astroA50';
 import { useTranslation } from '../../../lib/i18n';
@@ -8,6 +8,7 @@ import { SettingRow, type SettingState } from '../../common/SettingRow/SettingRo
 import { SettingsSection } from '../../common/SettingsSection/SettingsSection';
 import { Spinner } from '../../common/Spinner/Spinner';
 import { ViewHeader } from '../../common/ViewHeader/ViewHeader';
+import { InLogitechHub } from './logitechHubContext';
 import { useAstroA50 } from './useAstroA50';
 import styles from './AstroA50DevicePage.module.scss';
 
@@ -87,14 +88,18 @@ function DeviceSection({ state }: { state: AstroA50State }) {
 /** The Astro A50 (5th generation) page: what its base station reports. Read-only: nothing here changes the headset. */
 export function AstroA50DevicePage() {
   const { t } = useTranslation();
+  // Inside the Logitech page that page's tab row names the headset, so no header of its own.
+  const embedded = useContext(InLogitechHub);
   const { state, loadFailed } = useAstroA50();
 
   return (
     <div className={styles.page}>
-      <ViewHeader
-        // eslint-disable-next-line i18next/no-literal-string -- brand + model name
-        title="Astro A50"
-      />
+      {!embedded && (
+        <ViewHeader
+          // eslint-disable-next-line i18next/no-literal-string -- brand + model name
+          title="Astro A50"
+        />
+      )}
       <div className={styles.body}>
         {loadFailed && <Notice tone="critical" role="alert">{t(`${P}loadFailed`)}</Notice>}
         {!state && !loadFailed && <div className={styles.loading}><Spinner size={28} /></div>}

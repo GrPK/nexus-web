@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Keyboard, Mouse, Speaker } from 'lucide-react';
+import { Headphones, Keyboard, Mouse, Speaker } from 'lucide-react';
 import { ViewHeader } from '../../common/ViewHeader/ViewHeader';
 import { sidebarDeviceName, type UnifiedDevice } from '../../../hooks/useUnifiedDevices';
 import { InLogitechHub } from './logitechHubContext';
+import { AstroA50DevicePage } from './AstroA50DevicePage';
 import { LogitechKeyboardDevicePage } from './LogitechKeyboardDevicePage';
 import { LogitechMouseDevicePage } from './LogitechMouseDevicePage';
 import { LogitechSpeakerDevicePage } from './LogitechSpeakerDevicePage';
@@ -16,6 +17,7 @@ const PAGES: readonly { id: string; icon: ReactNode; page: () => ReactNode }[] =
   { id: 'logitech-mouse', icon: <Mouse size={14} />, page: () => <LogitechMouseDevicePage /> },
   { id: 'logitech-keyboard', icon: <Keyboard size={14} />, page: () => <LogitechKeyboardDevicePage /> },
   { id: 'logitech-speaker', icon: <Speaker size={14} />, page: () => <LogitechSpeakerDevicePage /> },
+  { id: 'astro-a50', icon: <Headphones size={14} />, page: () => <AstroA50DevicePage /> },
 ];
 
 interface LogitechHubPageProps {

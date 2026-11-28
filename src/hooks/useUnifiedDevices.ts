@@ -177,12 +177,13 @@ const BRAND_LOGOS: Record<string, string> = {
 export const LOGITECH_GROUP = 'logitech';
 export const LOGITECH_HUB_KEY = 'logitech-hub';
 const LOGITECH_NAME = 'Logitech';
-const LOGITECH_MEMBER_IDS = new Set(['logitech-mouse', 'logitech-keyboard', 'logitech-speaker']);
+// Astro is a Logitech brand: its A50 headset joins the group too.
+const LOGITECH_MEMBER_IDS = new Set(['logitech-mouse', 'logitech-keyboard', 'logitech-speaker', 'astro-a50']);
 // Below this many connected Logitech devices each keeps its own row.
 const LOGITECH_GROUP_MIN = 2;
 
 /**
- * With two or more Logitech devices connected (mouse, keyboard, speakers), marks each as a member
+ * With two or more Logitech devices connected (mouse, keyboard, speakers, Astro headset), marks each as a member
  * of the Logitech group and adds one "Logitech" entry for them, like G HUB's one window. The
  * members stay in the list, so their own pages, search and deep links keep working; the sidebar
  * and the Devices list show the entry.
