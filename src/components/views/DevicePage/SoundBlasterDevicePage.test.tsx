@@ -155,6 +155,9 @@ describe('SoundBlasterDevicePage', () => {
 
   it('mutes and unmutes a mixer channel', async () => {
     await mount(state());
+    // A muted channel's level is drawn unfilled (its fill takes the track's color); a live one keeps the accent.
+    expect(screen.getByRole('slider', { name: `${P}chLine` }).style.getPropertyValue('--slider-fill-color')).toContain('--border-strong');
+    expect(screen.getByRole('slider', { name: `${P}chSpeakers` }).style.getPropertyValue('--slider-fill-color')).toBe('');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: `${P}mute:{"name":"${P}chSpeakers"}` })); });
     expect(api.setSoundBlasterMixer).toHaveBeenCalledWith('spk', { muted: true });
     const unmute = screen.getByRole('button', { name: `${P}unmute:{"name":"${P}chLine"}` });
@@ -166,14 +169,19 @@ describe('SoundBlasterDevicePage', () => {
 
   it('shows monitoring when the card reports it, and switches an input on or off', async () => {
     // As the G8 reported it: line in heard at 0 dB (35 % on Creative's scale), the mic not heard.
-    await mount(state({
+    const s = state({
       mixer: [],
       monitoring: [
         { name: 'Line In', on: true, level: 0.3548, db: 0, minDb: -64, maxDb: 9 },
         { name: 'External Mic', on: false, level: 0.3548, db: 0, minDb: -64, maxDb: 9 },
       ],
-    }));
+    });
+    await mount(s);
+    // Every change answers with the state after it; keep answering with this one so the section stays.
+    api.setSoundBlasterMonitoring.mockResolvedValue(s);
     expect(screen.getByText(`${P}monitoring`)).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: `${P}chMicrophone` }).style.getPropertyValue('--slider-fill-color')).toContain('--border-strong');
+    expect(screen.getByRole('slider', { name: `${P}chLine` }).style.getPropertyValue('--slider-fill-color')).toBe('');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: `${P}unmute:{"name":"${P}chMicrophone"}` })); });
     expect(api.setSoundBlasterMonitoring).toHaveBeenCalledWith('External Mic', { on: true });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: `${P}mute:{"name":"${P}chLine"}` })); });
