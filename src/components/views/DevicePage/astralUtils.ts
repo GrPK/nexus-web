@@ -150,7 +150,7 @@ export function pollDelayMs(state: AstralState | null, readoutVisible = false): 
 
 export const finite = (v: number | undefined): number | undefined => (v !== undefined && Number.isFinite(v) ? v : undefined);
 
-/** The thermal map's four board spots around the GPU chip, as the service names their sensors (astral/thermal/<spot>). */
+/** The thermal map's four board zones, each the mean of two of the card's board sensors, as the service names them (astral/thermal/<zone>). */
 export const BOARD_SPOTS = ['top', 'left', 'right', 'bottom'] as const;
 export type BoardSpot = typeof BOARD_SPOTS[number];
 
@@ -179,11 +179,17 @@ export function heatColor(celsius: number): string {
   return `rgb(${rgb.map(c => Math.round(c)).join(' ')})`;
 }
 
-/** The GPU core temperature of the card's own GPU on the monitoring stream, when it reports one. */
-export function gpuCoreTemp(gpus: readonly GpuComponent[] | null | undefined, gpuId: string): number | undefined {
+// A temperature sensor of the card's own GPU on the monitoring stream, by its name.
+function gpuTemp(gpus: readonly GpuComponent[] | null | undefined, gpuId: string, name: string): number | undefined {
   const gpu = gpus?.find(g => g.id === gpuId) ?? gpus?.find(g => g.sensors.some(s => s.id.startsWith(`${gpuId}/`)));
-  return finite(gpu?.sensors.find(s => s.type === 'Temperature' && s.name === 'GPU Core')?.value);
+  return finite(gpu?.sensors.find(s => s.type === 'Temperature' && s.name === name)?.value);
 }
+
+/** The GPU core temperature of the card's own GPU, when it reports one. */
+export const gpuCoreTemp = (gpus: readonly GpuComponent[] | null | undefined, gpuId: string) => gpuTemp(gpus, gpuId, 'GPU Core');
+
+/** The hottest memory chip of the card's own GPU (the driver's memory junction temperature), when it reports one. */
+export const gpuMemoryJunctionTemp = (gpus: readonly GpuComponent[] | null | undefined, gpuId: string) => gpuTemp(gpus, gpuId, 'GPU Memory Junction');
 
 /** A temperature in the user's unit: whole degrees when they chose whole numbers, one decimal otherwise. */
 export function boardTemp(celsius: number, unit: TempUnit, numberFormat: NumberFormat, whole: boolean): string {

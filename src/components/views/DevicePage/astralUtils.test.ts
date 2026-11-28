@@ -3,7 +3,7 @@ import type { AstralCard, AstralState } from '../../../api/astral';
 import type { GpuComponent } from '../../../lib/gpuResolver';
 import {
   alertTone, clock, connectorTone, fitStage, levelStatus, pinTone, pollDelayMs, withTimeout, secondsLeft, signedDegrees, tiltWord, unitScale, withCurrent, pinGroups,
-  BOARD_SPOTS, boardTemp, gpuCoreTemp, heatColor,
+  BOARD_SPOTS, boardTemp, gpuCoreTemp, gpuMemoryJunctionTemp, heatColor,
 } from './astralUtils';
 
 const card = (over: Partial<AstralCard> = {}): AstralCard => ({
@@ -191,6 +191,7 @@ describe('thermal map', () => {
       sensors: [
         sensor('/gpu-nvidia/0/load/0', 'GPU Core', 'Load', 97),
         sensor('/gpu-nvidia/0/temperature/0', 'GPU Core', 'Temperature', 62.4),
+        sensor('/gpu-nvidia/0/temperature/4', 'GPU Memory Junction', 'Temperature', 60),
       ],
     },
   ];
@@ -198,6 +199,12 @@ describe('thermal map', () => {
   it('takes the GPU core temperature of the card itself, not its load or another card', () => {
     expect(gpuCoreTemp(gpus, '/gpu-nvidia/0')).toBe(62.4);
     expect(gpuCoreTemp(gpus, '/gpu-nvidia/1')).toBe(45);
+  });
+
+  it('takes the memory junction temperature of the card itself', () => {
+    expect(gpuMemoryJunctionTemp(gpus, '/gpu-nvidia/0')).toBe(60);
+    expect(gpuMemoryJunctionTemp(gpus, '/gpu-nvidia/1')).toBeUndefined();
+    expect(gpuMemoryJunctionTemp(null, '/gpu-nvidia/0')).toBeUndefined();
   });
 
   it('finds the card by its sensors when the GPU id differs', () => {

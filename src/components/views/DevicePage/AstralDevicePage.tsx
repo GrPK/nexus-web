@@ -22,7 +22,7 @@ import {
   SAG_EXTENT, SAG_PIVOT, SAG_VIEW, TILT_EXTENT, TILT_PIVOT, TILT_VIEW, type BoardReading,
 } from './AstralArt';
 import {
-  BOARD_SPOTS, boardTemp, gpuCoreTemp,
+  BOARD_SPOTS, boardTemp, gpuCoreTemp, gpuMemoryJunctionTemp,
   CALIBRATE_SECONDS, CRITICAL_SECONDS, LIMITS, TIME_CHOICES, WARN_DEG, alertTone, clock, finite, fitStage, levelStatus, pinTone, pollDelayMs,
   POLL_FAILS_BEFORE_NOTICE, WRITE_TIMEOUT_MS, pinGroups, secondsLeft, sensorId, withTimeout, signedDegrees, tiltDirection, tiltWord, unitScale, withCurrent, type StageExtent,
 } from './astralUtils';
@@ -356,7 +356,7 @@ export function AstralDevicePage() {
     );
   };
 
-  // The board as GPU Tweak III draws it: four spots around the chip from the card's sensors, the GPU core on the chip.
+  // The board as GPU Tweak III draws it: four board zones from the card's sensors, the GPU core and the hottest memory chip in the middle.
   const thermalView = (card: AstralCard) => {
     if (!card.thermal?.available) {
       return (
@@ -375,6 +375,7 @@ export function AstralDevicePage() {
     const readings = [
       ...BOARD_SPOTS.map(spot => reading(spot, finite(live.get(sensorId(card.gpuId, `thermal/${spot}`))))),
       reading('gpu', gpuCoreTemp(gpus, card.gpuId)),
+      reading('memory', gpuMemoryJunctionTemp(gpus, card.gpuId)),
     ];
     return (
       <div key={card.gpuId} className={styles.thermal}>

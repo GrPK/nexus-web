@@ -490,13 +490,14 @@ describe('AstralDevicePage', () => {
     expect(screen.queryByText('devices.astral.tab.thermal')).toBeNull();
   });
 
-  it('draws the board temperatures from the sensors and the GPU core on the chip', async () => {
+  it('draws the board zones from the sensors, and the GPU core and hottest memory chip in the middle', async () => {
     live.sensors = [
       { id: 'gpu0/astral/thermal/top', value: 59.3 },
       { id: 'gpu0/astral/thermal/left', value: 56.7 },
       { id: 'gpu0/astral/thermal/right', value: 61.66 },
       { id: 'gpu0/load/0', name: 'GPU Core', type: 'Load', value: 97 },
       { id: 'gpu0/temperature/0', name: 'GPU Core', type: 'Temperature', value: 62.4 },
+      { id: 'gpu0/temperature/4', name: 'GPU Memory Junction', type: 'Temperature', value: 70 },
     ];
     await mount(withThermal(base()));
     openThermal();
@@ -505,9 +506,19 @@ describe('AstralDevicePage', () => {
     expect(screen.getByRole('group', { name: /^devices\.astral\.thermal\.left, 56[.,]7°C$/ })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: /^devices\.astral\.thermal\.right, 61[.,]7°C$/ })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: /^devices\.astral\.thermal\.gpu, 62[.,]4°C$/ })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /^devices\.astral\.thermal\.memory, 70[.,]0°C$/ })).toBeInTheDocument();
     // A spot without a reading says so instead of showing a number.
     expect(screen.getByRole('group', { name: 'devices.astral.thermal.bottom, --' })).toBeInTheDocument();
     expect(screen.getByText('devices.astral.thermal.hint')).toBeInTheDocument();
+  });
+
+  it('shows -- for the GPU and memory when the card reports neither', async () => {
+    live.sensors = [{ id: 'gpu0/astral/thermal/top', value: 45.6 }];
+    await mount(withThermal(base()));
+    openThermal();
+    expect(screen.getByRole('group', { name: 'devices.astral.thermal.gpu, --' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'devices.astral.thermal.memory, --' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /^devices\.astral\.thermal\.top, 45[.,]6°C$/ })).toBeInTheDocument();
   });
 
   it('names the card on the map and says which of several has none', async () => {
