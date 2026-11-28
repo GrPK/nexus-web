@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 env:
-  FAST_BASE: 77f1ccff8
+  FAST_BASE: ba2978ec2
 
 jobs:
   dist:
