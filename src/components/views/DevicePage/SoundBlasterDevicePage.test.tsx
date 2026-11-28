@@ -25,6 +25,7 @@ const api = vi.hoisted(() => ({
   setSoundBlasterMicEq: vi.fn(),
   setSoundBlasterMixer: vi.fn(),
   setSoundBlasterMonitoring: vi.fn(),
+  setSoundBlasterVoiceClarity: vi.fn(),
   saveSoundBlasterMode: vi.fn(),
   applySoundBlasterMode: vi.fn(),
   renameSoundBlasterMode: vi.fn(),
@@ -102,8 +103,18 @@ describe('SoundBlasterDevicePage', () => {
     expect(screen.getByRole('switch', { name: `${P}crystalizer` })).toBeChecked();
     expect(screen.getByRole('switch', { name: `${P}surround` })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: `${P}speakers` })).toBeChecked();
-    // No monitoring section when the service reports none.
+    // No monitoring section when the service reports none, and no CrystalVoice switch when the device has none.
     expect(screen.queryByText(`${P}monitoring`)).toBeNull();
+    expect(screen.queryByRole('switch', { name: `${P}crystalVoice` })).toBeNull();
+  });
+
+  it('switches the CrystalVoice master, with the mic switches still usable', async () => {
+    await mount(state({ voiceClarityMaster: true, voiceClarity: true, values: { ...state().values, '95:04': 1 } }));
+    const master = screen.getByRole('switch', { name: `${P}crystalVoice` });
+    expect(master).toBeChecked();
+    expect(screen.getByRole('switch', { name: `${P}noiseReduction` })).toBeEnabled();
+    await act(async () => { fireEvent.click(master); });
+    expect(api.setSoundBlasterVoiceClarity).toHaveBeenCalledWith(false);
   });
 
   it('writes an effect switch as the parameter Creative uses', async () => {
@@ -172,8 +183,8 @@ describe('SoundBlasterDevicePage', () => {
     const s = state({
       mixer: [],
       monitoring: [
-        { name: 'Line In', on: true, level: 0.3548, db: 0, minDb: -64, maxDb: 9 },
-        { name: 'External Mic', on: false, level: 0.3548, db: 0, minDb: -64, maxDb: 9 },
+        { name: 'Line In', on: true, level: 0.3548, db: 0, minDb: -64, maxDb: 9, channelDb: [-6.02, 0], balance: 0.5 },
+        { name: 'External Mic', on: false, level: 0.3548, db: 0, minDb: -64, maxDb: 9, channelDb: [0], balance: null },
       ],
     });
     await mount(s);
@@ -182,6 +193,9 @@ describe('SoundBlasterDevicePage', () => {
     expect(screen.getByText(`${P}monitoring`)).toBeInTheDocument();
     expect(screen.getByRole('slider', { name: `${P}chMicrophone` }).style.getPropertyValue('--slider-fill-color')).toContain('--border-strong');
     expect(screen.getByRole('slider', { name: `${P}chLine` }).style.getPropertyValue('--slider-fill-color')).toBe('');
+    // A stereo line has a balance under its level (+0.5, toward the right, as 50); a mono one has none.
+    expect(screen.getByRole('slider', { name: `${P}balanceOf:{"name":"${P}chLine"}` })).toHaveValue('50');
+    expect(screen.queryByRole('slider', { name: `${P}balanceOf:{"name":"${P}chMicrophone"}` })).toBeNull();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: `${P}unmute:{"name":"${P}chMicrophone"}` })); });
     expect(api.setSoundBlasterMonitoring).toHaveBeenCalledWith('External Mic', { on: true });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: `${P}mute:{"name":"${P}chLine"}` })); });

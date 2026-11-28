@@ -4,7 +4,7 @@ import {
   DECODER, PLAYBACK, RECORDING, applySoundBlasterMode, deleteSoundBlasterMode, paramKey, renameSoundBlasterMode,
   saveSoundBlasterMode, setSoundBlasterFeature, setSoundBlasterFilter, setSoundBlasterMicBoost, setSoundBlasterMicEq,
   setSoundBlasterMixer, setSoundBlasterMonitoring, setSoundBlasterOutput, setSoundBlasterParameter, setSoundBlasterSbx,
-  setSoundBlasterScout, setSoundBlasterVoiceMorph,
+  setSoundBlasterScout, setSoundBlasterVoiceClarity, setSoundBlasterVoiceMorph,
   type SoundBlasterFeature, type SoundBlasterMixerChannel, type SoundBlasterMonitorLine, type SoundBlasterOutput,
   type SoundBlasterState,
 } from '../../../api/soundBlaster';
@@ -441,6 +441,15 @@ function MicrophoneSections({ state, change }: TabProps) {
       </SettingsSection>
 
       <SettingsSection title={t(`${P}voice`)} description={t(`${P}voiceHint`)} boxClassName={styles.box}>
+        {/* Like SBX: the switches below stay usable while it is off; turning it back on puts back the ones that were on. */}
+        {state.voiceClarityMaster && (
+          <SettingToggle
+            label={t(`${P}crystalVoice`)}
+            description={t(`${P}crystalVoiceHint`)}
+            checked={state.voiceClarity}
+            onChange={next => { void change(() => setSoundBlasterVoiceClarity(next)); }}
+          />
+        )}
         <SettingGroup>
           {toggle(NOISE, t(`${P}noiseReduction`), t(`${P}noiseReductionHint`))}
           <ParamSlider
@@ -553,21 +562,28 @@ function MixerSection({ state, change }: TabProps) {
   );
 }
 
-/** One input played straight to the output: its level on Creative App's scale, with its switch beside the name. */
+/**
+ * One input played straight to the output: its level on Creative App's scale (the louder side), with its switch beside
+ * the name, and for a stereo input its left/right balance under it.
+ */
 function MonitoringRow({ line, change }: { line: SoundBlasterMonitorLine; change: Change }) {
   const { t } = useTranslation();
   const [drag, setDrag] = useState<number | null>(null);
+  const [balanceDrag, setBalanceDrag] = useState<number | null>(null);
   const word = CHANNELS[line.name];
   const label = word ? t(`${P}${word}`) : line.name;
-  return (
+  // Like the mixer: not disabled while off, so the switch beside the name stays usable; the card keeps the level.
+  const fill = line.on ? undefined : OFF_FILL;
+  const balanceLabel = (v: number) =>
+    v === 0 ? t(`${P}balanceCenter`) : t(v < 0 ? `${P}balanceLeft` : `${P}balanceRight`, { n: Math.abs(Math.round(v)) });
+  const level = (
     <SettingSlider
       label={label}
       editable
       min={0}
       max={100}
       formatValue={pct}
-      // Like the mixer: not disabled while off, so the switch beside the name stays usable; the card keeps the level.
-      fillColor={line.on ? undefined : OFF_FILL}
+      fillColor={fill}
       value={drag ?? Math.round(line.level * 100)}
       labelSuffix={(
         <button
@@ -583,6 +599,24 @@ function MonitoringRow({ line, change }: { line: SoundBlasterMonitorLine; change
       onChange={v => setDrag(v)}
       onCommit={v => { void change(() => setSoundBlasterMonitoring(line.name, { level: v / 100 })).then(() => setDrag(cur => (cur === v ? null : cur))); }}
     />
+  );
+  if (line.balance == null) return level;
+  return (
+    <SettingGroup>
+      {level}
+      <SettingSlider
+        label={t(`${P}balance`)}
+        ariaLabel={t(`${P}balanceOf`, { name: label })}
+        nested
+        min={-100}
+        max={100}
+        formatValue={balanceLabel}
+        fillColor={fill}
+        value={balanceDrag ?? Math.round(line.balance * 100)}
+        onChange={v => setBalanceDrag(v)}
+        onCommit={v => { void change(() => setSoundBlasterMonitoring(line.name, { balance: v / 100 })).then(() => setBalanceDrag(cur => (cur === v ? null : cur))); }}
+      />
+    </SettingGroup>
   );
 }
 
