@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AstroA50State } from '../../../api/astroA50';
 import { AstroA50DevicePage } from './AstroA50DevicePage';
+import { InLogitechHub } from './logitechHubContext';
 
 vi.mock('../../../lib/i18n', () => ({
   useTranslation: () => ({
@@ -102,6 +103,24 @@ describe('AstroA50DevicePage', () => {
     await mount(null);
 
     expect(screen.getByRole('alert')).toHaveTextContent(`${P}loadFailed`);
+  });
+
+  it('leaves out its own header inside the Logitech page', async () => {
+    api.fetchAstroA50.mockResolvedValue(state());
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<InLogitechHub.Provider value><AstroA50DevicePage /></InLogitechHub.Provider>);
+    });
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+
+    expect(view.container.querySelector('header')).toBeNull();
+    expect(screen.getByText(`${P}connected`)).toBeInTheDocument();
+  });
+
+  it('has its own header on its own page', async () => {
+    await mount(state());
+
+    expect(document.querySelector('header')).not.toBeNull();
   });
 
   it('offers nothing that could change the headset', async () => {
