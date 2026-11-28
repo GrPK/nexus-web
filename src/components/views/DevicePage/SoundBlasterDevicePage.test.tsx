@@ -24,6 +24,7 @@ const api = vi.hoisted(() => ({
   setSoundBlasterVoiceMorph: vi.fn(),
   setSoundBlasterMicEq: vi.fn(),
   setSoundBlasterMixer: vi.fn(),
+  setSoundBlasterMonitoring: vi.fn(),
   saveSoundBlasterMode: vi.fn(),
   applySoundBlasterMode: vi.fn(),
   renameSoundBlasterMode: vi.fn(),
@@ -101,6 +102,8 @@ describe('SoundBlasterDevicePage', () => {
     expect(screen.getByRole('switch', { name: `${P}crystalizer` })).toBeChecked();
     expect(screen.getByRole('switch', { name: `${P}surround` })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: `${P}speakers` })).toBeChecked();
+    // No monitoring section when the service reports none.
+    expect(screen.queryByText(`${P}monitoring`)).toBeNull();
   });
 
   it('writes an effect switch as the parameter Creative uses', async () => {
@@ -159,6 +162,22 @@ describe('SoundBlasterDevicePage', () => {
     expect(unmute.closest('[class*="disabled"]')).toBeNull();
     await act(async () => { fireEvent.click(unmute); });
     expect(api.setSoundBlasterMixer).toHaveBeenCalledWith('line', { muted: false });
+  });
+
+  it('shows monitoring when the card reports it, and switches an input on or off', async () => {
+    // As the G8 reported it: line in heard at 0 dB (35 % on Creative's scale), the mic not heard.
+    await mount(state({
+      mixer: [],
+      monitoring: [
+        { name: 'Line In', on: true, level: 0.3548, db: 0, minDb: -64, maxDb: 9 },
+        { name: 'External Mic', on: false, level: 0.3548, db: 0, minDb: -64, maxDb: 9 },
+      ],
+    }));
+    expect(screen.getByText(`${P}monitoring`)).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: `${P}unmute:{"name":"${P}chMicrophone"}` })); });
+    expect(api.setSoundBlasterMonitoring).toHaveBeenCalledWith('External Mic', { on: true });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: `${P}mute:{"name":"${P}chLine"}` })); });
+    expect(api.setSoundBlasterMonitoring).toHaveBeenCalledWith('Line In', { on: false });
   });
 
   it('applies, saves, renames and deletes modes through the toolbar', async () => {

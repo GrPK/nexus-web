@@ -3,9 +3,10 @@ import { Crosshair, Headphones, Radio, Speaker, Volume2, VolumeX } from 'lucide-
 import {
   DECODER, PLAYBACK, RECORDING, applySoundBlasterMode, deleteSoundBlasterMode, paramKey, renameSoundBlasterMode,
   saveSoundBlasterMode, setSoundBlasterFeature, setSoundBlasterFilter, setSoundBlasterMicBoost, setSoundBlasterMicEq,
-  setSoundBlasterMixer, setSoundBlasterOutput, setSoundBlasterParameter, setSoundBlasterSbx, setSoundBlasterScout,
-  setSoundBlasterVoiceMorph,
-  type SoundBlasterFeature, type SoundBlasterMixerChannel, type SoundBlasterOutput, type SoundBlasterState,
+  setSoundBlasterMixer, setSoundBlasterMonitoring, setSoundBlasterOutput, setSoundBlasterParameter, setSoundBlasterSbx,
+  setSoundBlasterScout, setSoundBlasterVoiceMorph,
+  type SoundBlasterFeature, type SoundBlasterMixerChannel, type SoundBlasterMonitorLine, type SoundBlasterOutput,
+  type SoundBlasterState,
 } from '../../../api/soundBlaster';
 import { useTranslation } from '../../../lib/i18n';
 import { Button } from '../../common/Button/Button';
@@ -549,6 +550,49 @@ function MixerSection({ state, change }: TabProps) {
   );
 }
 
+/** One input played straight to the output: its level on Creative App's scale, with its switch beside the name. */
+function MonitoringRow({ line, change }: { line: SoundBlasterMonitorLine; change: Change }) {
+  const { t } = useTranslation();
+  const [drag, setDrag] = useState<number | null>(null);
+  const word = CHANNELS[line.name];
+  const label = word ? t(`${P}${word}`) : line.name;
+  return (
+    <SettingSlider
+      label={label}
+      editable
+      min={0}
+      max={100}
+      formatValue={pct}
+      // Like the mixer: not disabled while off, so the switch beside the name stays usable; the card keeps the level.
+      trackFill={line.on}
+      value={drag ?? Math.round(line.level * 100)}
+      labelSuffix={(
+        <button
+          type="button"
+          className={styles.mute}
+          aria-pressed={!line.on}
+          aria-label={t(line.on ? `${P}mute` : `${P}unmute`, { name: label })}
+          onClick={() => { void change(() => setSoundBlasterMonitoring(line.name, { on: !line.on })); }}
+        >
+          {line.on ? <Volume2 size={14} /> : <VolumeX size={14} />}
+        </button>
+      )}
+      onChange={v => setDrag(v)}
+      onCommit={v => { void change(() => setSoundBlasterMonitoring(line.name, { level: v / 100 })).then(() => setDrag(cur => (cur === v ? null : cur))); }}
+    />
+  );
+}
+
+function MonitoringSection({ state, change }: TabProps) {
+  const { t } = useTranslation();
+  if (!state.monitoring?.length) return null;
+  return (
+    <SettingsSection title={t(`${P}monitoring`)} description={t(`${P}monitoringHint`)} boxClassName={styles.box}>
+      {state.monitoring.map(l => <MonitoringRow key={l.name} line={l} change={change} />)}
+    </SettingsSection>
+  );
+}
+
 function DeviceSection({ state, change }: TabProps) {
   const { t } = useTranslation();
   const names: SoundBlasterFeature[] = ['logoLed', 'energySaving', 'volumeSync'];
@@ -585,6 +629,7 @@ export function SoundBlasterDevicePage() {
             <PlaybackSections state={state} change={change} />
             <MicrophoneSections state={state} change={change} />
             <MixerSection state={state} change={change} />
+            <MonitoringSection state={state} change={change} />
             <DeviceSection state={state} change={change} />
             {state.firmware && <p className={styles.meta}>{t(`${P}firmware`, { version: state.firmware })}</p>}
           </div>
