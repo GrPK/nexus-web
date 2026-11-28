@@ -36,3 +36,43 @@
 .kind {
   color: var(--text-dim);
 }
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+// The band editor: one row per band, frequency / gain / Q columns.
+.bands {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.bandHead,
+.band {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 1fr) repeat(3, minmax(6.5rem, 9rem));
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bandHead {
+  color: var(--text-dim);
+}
+
+.bandName {
+  color: var(--text);
+}
+
+.bandCell {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.unit {
+  min-width: 1.5rem;
+  color: var(--text-dim);
+}
