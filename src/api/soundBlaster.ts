@@ -15,9 +15,12 @@ export interface SoundBlasterState {
   sbx: boolean;
   /** Scout Mode; SBX is off while it is on. */
   scout: boolean;
-  /** The mic processing (CrystalVoice) is on. */
+  /** The mic processing (CrystalVoice master) is on: its live state, from the button mask. */
   voiceClarity: boolean;
-  /** The device has the CrystalVoice master switch. Absent from older services. */
+  /**
+   * The device HAS the CrystalVoice master switch (a capability, not the state: it stays true while the master is off,
+   * so the switch stays shown; its state is `voiceClarity`). Absent from older services.
+   */
   voiceClarityMaster?: boolean;
   /** DSP parameters by "family:id" in hex, e.g. "96:07" (Crystalizer on). Only the ones the device answered. */
   values: Record<string, number>;

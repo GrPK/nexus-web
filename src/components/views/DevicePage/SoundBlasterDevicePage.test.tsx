@@ -117,6 +117,15 @@ describe('SoundBlasterDevicePage', () => {
     expect(api.setSoundBlasterVoiceClarity).toHaveBeenCalledWith(false);
   });
 
+  it('keeps the CrystalVoice switch while the master is off, unchecked, so it can be turned back on', async () => {
+    // As the G8 answered with the master off: still listed (voiceClarityMaster), its mask bit clear (voiceClarity false).
+    await mount(state({ voiceClarityMaster: true, voiceClarity: false }));
+    const master = screen.getByRole('switch', { name: `${P}crystalVoice` });
+    expect(master).not.toBeChecked();
+    await act(async () => { fireEvent.click(master); });
+    expect(api.setSoundBlasterVoiceClarity).toHaveBeenCalledWith(true);
+  });
+
   it('writes an effect switch as the parameter Creative uses', async () => {
     await mount(state());
     await act(async () => { fireEvent.click(screen.getByRole('switch', { name: `${P}crystalizer` })); });
