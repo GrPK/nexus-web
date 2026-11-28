@@ -22,7 +22,7 @@ import {
   SAG_EXTENT, SAG_PIVOT, SAG_VIEW, TILT_EXTENT, TILT_PIVOT, TILT_VIEW, type BoardReading,
 } from './AstralArt';
 import {
-  BOARD_SPOTS, boardTemp, gpuCoreTemp, gpuMemoryJunctionTemp, heatColor, hottestIndex,
+  BOARD_SPOTS, boardTemp, gpuCoreTemp, gpuMemoryJunctionTemp,
   CALIBRATE_SECONDS, CRITICAL_SECONDS, LIMITS, TIME_CHOICES, WARN_DEG, alertTone, clock, finite, fitStage, levelStatus, pinTone, pollDelayMs,
   POLL_FAILS_BEFORE_NOTICE, WRITE_TIMEOUT_MS, pinGroups, secondsLeft, sensorId, withTimeout, signedDegrees, tiltDirection, tiltWord, unitScale, withCurrent, type StageExtent,
 } from './astralUtils';
@@ -356,7 +356,7 @@ export function AstralDevicePage() {
     );
   };
 
-  // The board as GPU Tweak III draws it: four board zones from the card's sensors, the GPU core and the hottest memory chip in the middle.
+  // GPU Tweak III's thermal map: the four board zones from the card's sensors around the GPU core, the hot spot under it.
   const thermalView = (card: AstralCard) => {
     if (!card.thermal?.available) {
       return (
@@ -366,52 +366,28 @@ export function AstralDevicePage() {
         </div>
       );
     }
+    const temp = (c: number | undefined) => (c === undefined ? '--' : boardTemp(c, monitoringTempUnit, numberFormat, monitoringWholeNumbers));
     const reading = (spot: BoardReading['spot'], celsius: number | undefined): BoardReading => ({
       spot,
       celsius,
-      text: celsius === undefined ? '--' : boardTemp(celsius, monitoringTempUnit, numberFormat, monitoringWholeNumbers),
+      text: temp(celsius),
       name: t(`${P}thermal.${spot}`),
     });
-    const temp = (c: number) => boardTemp(c, monitoringTempUnit, numberFormat, monitoringWholeNumbers);
-    // Hot spot and memory chips come from HWiNFO; the live sensors lead, the polled state fills in.
+    // The hot spot comes from HWiNFO; the live sensor leads, the polled state fills in.
     const chips = card.chipTemps?.available ? card.chipTemps : undefined;
     const hotSpot = chips ? finite(live.get(sensorId(card.gpuId, 'hotspot'))) ?? finite(chips.hotSpotC) : undefined;
     const gpu = reading('gpu', gpuCoreTemp(gpus, card.gpuId));
     const readings = [
       ...BOARD_SPOTS.map(spot => reading(spot, finite(live.get(sensorId(card.gpuId, `thermal/${spot}`))))),
       hotSpot === undefined ? gpu : { ...gpu, second: { name: t(`${P}thermal.hotspot`), text: temp(hotSpot) } },
-      reading('memory', gpuMemoryJunctionTemp(gpus, card.gpuId)),
     ];
-    const memory = (chips?.memory ?? []).map(m => ({
-      channel: m.channel,
-      celsius: finite(live.get(sensorId(card.gpuId, `memory/${m.channel.toLowerCase()}`))) ?? m.temperatureC,
-    }));
-    const hottest = hottestIndex(memory.map(m => m.celsius));
     return (
       <div key={card.gpuId} className={styles.thermal}>
         {multi && <h3 className={styles.panelTitle}>{card.name}</h3>}
         <AstralBoardMap readings={readings} label={multi ? `${card.name}, ${t(`${P}thermal.view`)}` : t(`${P}thermal.view`)} />
+        <p className={styles.thermalLine}>{t(`${P}thermal.memoryLine`, { value: temp(gpuMemoryJunctionTemp(gpus, card.gpuId)) })}</p>
         <p className={styles.hint}>{t(`${P}thermal.hint`)}</p>
-        {!chips && <p className={styles.hint}>{t(`${P}thermal.needsHwinfo`)}</p>}
-        {memory.length > 0 && (
-          <section className={styles.chips} aria-label={t(`${P}thermal.chips`)}>
-            <h4 className={styles.chipsTitle}>{t(`${P}thermal.chips`)}</h4>
-            <ul className={styles.chipGrid}>
-              {memory.map((m, i) => (
-                <li
-                  key={m.channel}
-                  className={i === hottest ? `${styles.chip} ${styles.chipHot}` : styles.chip}
-                  style={i === hottest ? { borderColor: heatColor(m.celsius) } : undefined}
-                  aria-label={`${i === hottest ? t(`${P}thermal.chipHottest`, { channel: m.channel }) : m.channel}, ${temp(m.celsius)}`}
-                >
-                  <span className={styles.chipName}>{m.channel}</span>
-                  <span className={styles.chipValue}>{temp(m.celsius)}</span>
-                </li>
-              ))}
-            </ul>
-            <p className={styles.hint}>{t(`${P}thermal.chipsHint`)}</p>
-          </section>
-        )}
+        {hotSpot === undefined && <p className={styles.hint}>{t(`${P}thermal.needsHwinfo`)}</p>}
       </div>
     );
   };

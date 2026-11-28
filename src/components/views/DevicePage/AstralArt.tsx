@@ -4,7 +4,7 @@
 // current colored by its state (Power detector), and the circuit board with its
 // temperatures around the GPU chip (Thermal map).
 import { useId, type ReactNode } from 'react';
-import { connectorTone, heatColor, type BoardSpot, type PinTone, type StageExtent } from './astralUtils';
+import { BOARD_SPOTS, connectorTone, heatColor, type BoardSpot, type PinTone, type StageExtent } from './astralUtils';
 
 // Ids inside an inline SVG are page-wide, so each drawing prefixes its own.
 function useSvgIds(): (name: string) => string {
@@ -237,304 +237,106 @@ export function AstralConnector({ pins, label }: ConnectorProps) {
 
 // ── Thermal map ─────────────────────────────────────────────────────────────────
 
-/** Where a reading sits: one of the four board zones, the GPU chip, or the memory chips. */
-export type BoardSpotKey = BoardSpot | 'gpu' | 'memory';
+/** Where a reading sits: one of the four board zones around the GPU, or the GPU itself. */
+export type BoardSpotKey = BoardSpot | 'gpu';
 
 export interface BoardReading {
   spot: BoardSpotKey;
-  /** In °C, for the glow; absent without a reading. */
+  /** In °C, for the color; absent without a reading. */
   celsius?: number;
   /** The reading as shown, in the user's unit. */
   text: string;
   /** The spot's name, shown above its reading. */
   name: string;
-  /** A second reading in the same box, beside the first (the hot spot beside the GPU core). */
+  /** A smaller second reading under the first (the hot spot under the GPU core). */
   second?: { name: string; text: string };
 }
 
-type Box = readonly [x: number, y: number, w: number, h: number];
+type Rect = readonly [x: number, y: number, w: number, h: number];
 
-const BOARD_W = 960;
-const COPPER = '#c08a55';
-const SILK = '#e5e7eb';
-const MASK_HOLE = '#060709';
+const PANEL = '#111418';
+const PANEL_EDGE = '#262b32';
 const READING_TEXT = '#f5f6f7';
-const READING_NAME = '#aeb5bf';
+const READING_NAME = '#c3c9d1';
 const NO_READING = '#4b525c';
-const steps = (from: number, to: number, step: number) => Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => from + i * step);
-const count = (n: number) => Array.from({ length: n }, (_, i) => i);
+const INSET_EDGE = '#ffffff';
 
-// The board as GPU Tweak III lays it out, with the RTX 5090's 16 GDDR7 chips around the GPU: four above, five on each side, two below.
-const PACKAGE: Box = [222, 116, 196, 180];
-const DIE: Box = [252, 150, 136, 112];
-const VRAM_TOP: readonly Box[] = count(4).map((i): Box => [235 + i * 44, 70, 38, 30]);
-const VRAM_LEFT: readonly Box[] = count(5).map((i): Box => [168, 124 + i * 34, 40, 28]);
-const VRAM_RIGHT: readonly Box[] = count(5).map((i): Box => [432, 124 + i * 34, 40, 28]);
-const VRAM_BOTTOM: readonly Box[] = count(2).map((i): Box => [277 + i * 48, 312, 38, 30]);
-const VRAM = [...VRAM_TOP, ...VRAM_LEFT, ...VRAM_RIGHT, ...VRAM_BOTTOM];
-// Power phases: a choke and its power stage per row, on both sides of the GPU.
-const PHASE_ROWS = count(7).map(i => 48 + i * 46);
-const CAP_ROWS = count(8).map(i => 62 + i * 40);
-const COOLER_HOLES = [[204, 104], [436, 104], [204, 308], [436, 308]] as const;
-const CORNER_HOLES = [[24, 24], [936, 24], [24, 376], [936, 376]] as const;
-const EDGE_VIAS = [
-  ...steps(44, 760, 16).map(x => [x, 16]), ...steps(44, 920, 16).map(x => [x, 384]),
-  ...steps(44, 360, 16).map(y => [15, y]), ...steps(70, 360, 16).map(y => [945, y]),
-] as const;
-// Small parts scattered over the right end, in a fixed pattern.
-const MICRO = count(46).map(i => [694 + ((i * 47) % 236), 118 + ((i * 71) % 222), i % 3 === 0] as const);
-const CONTROLLERS = [[700, 212, 32], [770, 276, 22], [842, 226, 26]] as const;
-
-// Memory fan-out from every chip to the package, the 12V feed to the right phases, and the controller lines.
-const TRACES = [
-  ...VRAM_TOP.flatMap(([x, y, , h]) => count(3).map(k => `M${x + 9 + k * 10} ${y + h} V${PACKAGE[1]}`)),
-  ...VRAM_BOTTOM.flatMap(([x, y]) => count(3).map(k => `M${x + 9 + k * 10} ${y} V${PACKAGE[1] + PACKAGE[3]}`)),
-  ...VRAM_LEFT.flatMap(([x, y, w]) => count(3).map(k => `M${x + w} ${y + 6 + k * 8} H${PACKAGE[0]}`)),
-  ...VRAM_RIGHT.flatMap(([x, y]) => count(3).map(k => `M${x} ${y + 6 + k * 8} H${PACKAGE[0] + PACKAGE[2]}`)),
-  'M780 60 H700 L668 92', 'M780 66 H704 L672 98', 'M780 72 H708 L676 104',
-  'M700 220 H676 L668 212 H630', 'M700 228 H630', 'M700 236 H676 L668 244 H630', 'M770 286 H748 L732 270 V248', 'M842 238 H760 L748 226',
-].join(' ');
-
-/** Readings sit where GPU Tweak III puts them; the GPU core and the memory share the chip in the middle. */
-const SPOT_AT: Record<BoardSpotKey, readonly [number, number]> = {
-  top: [320, 85],
-  left: [72, 206],
-  right: [564, 206],
-  bottom: [217, 327],
-  gpu: [320, 181],
-  memory: [320, 233],
+// GPU Tweak III's thermal map, simplified: the GPU in the middle and a block for each board zone around it. Top and bottom
+// are the same block mirrored about the GPU, and so are left and right.
+const DIE: Rect = [234, 104, 172, 172];
+const ZONE_AT: Record<BoardSpot, Rect> = {
+  top: [234, 24, 172, 64],
+  bottom: [234, 292, 172, 64],
+  left: [68, 104, 150, 172],
+  right: [422, 104, 150, 172],
 };
 
-// Rough text width for sizing a reading's box: CJK glyphs are about a square, the rest a little over half the size.
-const textWidth = (s: string, size: number) => [...s].reduce((w, ch) => w + ((ch.codePointAt(0) ?? 0) > 0x2e80 ? size : size * 0.56), 0);
-
-/** A 0402-size part: a dark body with copper ends. */
-function Smd({ x, y, vertical = false }: { x: number; y: number; vertical?: boolean }) {
-  const [w, h] = vertical ? [3.5, 7] : [7, 3.5];
-  return (
-    <g>
-      <rect x={x} y={y} width={w} height={h} rx="0.6" fill="#2c3036" />
-      {vertical ? (
-        <>
-          <rect x={x} y={y} width={w} height="2" fill={COPPER} fillOpacity="0.75" />
-          <rect x={x} y={y + h - 2} width={w} height="2" fill={COPPER} fillOpacity="0.75" />
-        </>
-      ) : (
-        <>
-          <rect x={x} y={y} width="2" height={h} fill={COPPER} fillOpacity="0.75" />
-          <rect x={x + w - 2} y={y} width="2" height={h} fill={COPPER} fillOpacity="0.75" />
-        </>
-      )}
-    </g>
-  );
-}
-
 /**
- * The card's circuit board seen from the front, laid out like GPU Tweak III's thermal map: the GPU in the middle with its
- * memory around it, the power phases on both sides, capacitors and the 12V-2x6 connector at the right end. Each reading sits
- * on its spot with a soft glow in its temperature's color; the memory's glow lies over every memory chip.
+ * The thermal map in GPU Tweak III's style: the GPU chip in the middle with its core temperature (and the hot spot under it),
+ * and the four board zones around it, each block in its temperature's color.
  */
 export function AstralBoardMap({ readings, label }: { readings: readonly BoardReading[]; label: string }) {
   const id = useSvgIds();
-  const url = (name: string) => `url(#${id(name)})`;
-  const chip = (x: number, y: number, size: number) => (
-    <g key={`${x}-${y}`}>
-      <rect x={x} y={y} width={size} height={size} rx="2" fill={url('stage')} stroke="#0b0d10" strokeWidth="1" />
-      <circle cx={x + 4} cy={y + 4} r="1.4" fill="#4a515a" />
-    </g>
-  );
-  const choke = (x: number, y: number, w: number, h: number) => (
-    <g key={`${x}-${y}`}>
-      <rect x={x} y={y} width={w} height={h} rx="5" fill={url('choke')} stroke="#2b3037" strokeWidth="1" />
-      <rect x={x + 4} y={y + 4} width={w - 8} height={h - 8} rx="3" fill={url('choke-top')} />
-      <rect x={x + 6} y={y + 5} width={w - 12} height="1.2" fill="#fff" fillOpacity="0.14" />
-    </g>
-  );
-  const cap = (cx: number, cy: number, r: number) => (
-    <g key={`${cx}-${cy}`}>
-      <circle cx={cx} cy={cy} r={r + 2.5} fill="none" stroke={SILK} strokeOpacity="0.14" strokeWidth="0.9" />
-      <circle cx={cx} cy={cy} r={r} fill={url('cap')} stroke="#2a2e35" strokeWidth="1" />
-      <circle cx={cx} cy={cy} r={r * 0.45} fill="none" stroke="#30353c" strokeWidth="1.2" />
-    </g>
-  );
-  const [px, py, pw, ph] = PACKAGE;
-  const [dx, dy, dw, dh] = DIE;
+  const [dx, dy, ds] = DIE;
+  const gpu = readings.find(r => r.spot === 'gpu');
+  const gpuColor = gpu?.celsius === undefined ? undefined : heatColor(gpu.celsius);
   return (
-    <svg viewBox="0 0 960 400" xmlns="http://www.w3.org/2000/svg" role="group" aria-label={label}>
+    <svg viewBox="0 0 640 380" xmlns="http://www.w3.org/2000/svg" role="group" aria-label={label}>
       <defs>
-        <linearGradient id={id('mask')} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#171b20" /><stop offset="1" stopColor="#0f1215" />
-        </linearGradient>
-        <radialGradient id={id('vignette')} cx="0.33" cy="0.52" r="0.55">
-          <stop offset="0" stopColor="#232a31" stopOpacity="0.9" /><stop offset="1" stopColor="#232a31" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={id('choke')} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#868d97" /><stop offset="1" stopColor="#474d55" />
-        </linearGradient>
-        <linearGradient id={id('choke-top')} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6a717a" /><stop offset="1" stopColor="#3a3f46" />
-        </linearGradient>
-        <linearGradient id={id('stage')} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#30353d" /><stop offset="1" stopColor="#16191d" />
-        </linearGradient>
-        <linearGradient id={id('vram')} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2a2f36" /><stop offset="1" stopColor="#141619" />
-        </linearGradient>
-        <linearGradient id={id('substrate')} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#1f2a25" /><stop offset="1" stopColor="#141b18" />
-        </linearGradient>
+        <filter id={id('glow')} x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="10" />
+        </filter>
         <linearGradient id={id('die')} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#47505c" /><stop offset="0.45" stopColor="#1c2027" /><stop offset="1" stopColor="#2a3038" />
+          <stop offset="0" stopColor="#3f4752" /><stop offset="0.5" stopColor="#1b1f25" /><stop offset="1" stopColor="#262b33" />
         </linearGradient>
-        <radialGradient id={id('cap')} cx="0.4" cy="0.35" r="0.7">
-          <stop offset="0" stopColor="#a2a9b2" /><stop offset="0.7" stopColor="#5b616a" /><stop offset="1" stopColor="#3b4047" />
-        </radialGradient>
-        {readings.map(r => r.celsius !== undefined && (
-          <radialGradient key={r.spot} id={id(`glow-${r.spot}`)}>
-            <stop offset="0" stopColor={heatColor(r.celsius)} stopOpacity={r.spot === 'memory' ? 0.42 : 0.5} />
-            <stop offset="1" stopColor={heatColor(r.celsius)} stopOpacity="0" />
+        {gpuColor && (
+          <radialGradient id={id('die-glow')}>
+            <stop offset="0" stopColor={gpuColor} stopOpacity="0.45" /><stop offset="1" stopColor={gpuColor} stopOpacity="0" />
           </radialGradient>
-        ))}
+        )}
       </defs>
+      <rect x="16" y="8" width="608" height="364" rx="18" fill={PANEL} stroke={PANEL_EDGE} strokeWidth="1.5" />
 
-      {/* solder mask, with copper planes under both phase sections showing through */}
-      <rect x="8" y="8" width="944" height="384" rx="18" fill={url('mask')} stroke="#2f353d" strokeWidth="1.5" />
-      <rect x="8" y="8" width="944" height="384" rx="18" fill={url('vignette')} />
-      {[[40, 36, 124, 330], [482, 36, 150, 330]].map(([x, y, w, h]) => (
-        <rect key={x} x={x} y={y} width={w} height={h} rx="8" fill={COPPER} fillOpacity="0.05" stroke={COPPER} strokeOpacity="0.12" strokeWidth="1" />
-      ))}
-      <path d={TRACES} fill="none" stroke={COPPER} strokeOpacity="0.32" strokeWidth="1.1" />
-      {COOLER_HOLES.map(([cx, cy]) => (
-        <g key={`${cx}-${cy}`}><circle cx={cx} cy={cy} r="8" fill={COPPER} fillOpacity="0.35" /><circle cx={cx} cy={cy} r="4.6" fill={MASK_HOLE} /></g>
-      ))}
-      {EDGE_VIAS.map(([cx, cy]) => (
-        <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.7" fill="#08090b" stroke={COPPER} strokeOpacity="0.4" strokeWidth="0.9" />
-      ))}
-      {CORNER_HOLES.map(([cx, cy]) => (
-        <g key={`${cx}-${cy}`}><circle cx={cx} cy={cy} r="6.5" fill={COPPER} fillOpacity="0.3" /><circle cx={cx} cy={cy} r="3.8" fill={MASK_HOLE} /></g>
-      ))}
-
-      {/* left phases: small parts by the edge, chokes, power stages, decoupling */}
-      {steps(40, 362, 14).map(y => <Smd key={y} x={22} y={y} />)}
-      {PHASE_ROWS.map(y => (
-        <g key={y}>
-          {choke(50, y, 42, 34)}
-          {chip(102, y + 5, 24)}
-          <Smd x={138} y={y + 6} vertical /><Smd x={146} y={y + 6} vertical />
-        </g>
-      ))}
-      {/* right phases: decoupling, power stages, chokes, power stages, then the capacitor column */}
-      {PHASE_ROWS.map(y => (
-        <g key={y}>
-          <Smd x={486} y={y + 6} vertical /><Smd x={494} y={y + 6} vertical />
-          {chip(506, y + 5, 24)}
-          {choke(540, y - 1, 46, 36)}
-          {chip(596, y + 5, 24)}
-        </g>
-      ))}
-      {CAP_ROWS.map(y => cap(654, y, 11))}
-
-      {/* the 12V-2x6 connector by the top edge, its sense pins, one current shunt per 12V pin, input capacitors */}
-      <rect x="776" y="18" width="132" height="40" rx="4" fill="#0b0c0e" stroke="#2a2e35" strokeWidth="1.2" />
-      <rect x="778" y="19.5" width="128" height="2" fill="#fff" fillOpacity="0.06" />
-      {count(12).map(i => {
-        const x = 785 + (i % 6) * 19;
-        const y = 24 + Math.floor(i / 6) * 16;
+      {/* the board zones, each in its temperature's color */}
+      {BOARD_SPOTS.map(spot => {
+        const r = readings.find(x => x.spot === spot);
+        const [x, y, w, h] = ZONE_AT[spot];
+        const color = r?.celsius === undefined ? undefined : heatColor(r.celsius);
+        const cx = x + w / 2;
+        const cy = y + h / 2;
         return (
-          <g key={i}>
-            <rect x={x} y={y} width="13" height="12" rx="2" fill="#040506" stroke="#1c1f24" strokeWidth="0.8" />
-            <circle cx={x + 6.5} cy={y + 6} r="2.4" fill={COPPER} fillOpacity="0.8" />
+          <g key={spot} role="group" aria-label={r ? `${r.name}, ${r.text}` : undefined}>
+            {color && <rect x={x} y={y} width={w} height={h} rx="12" fill={color} fillOpacity="0.4" filter={`url(#${id('glow')})`} />}
+            <rect x={x} y={y} width={w} height={h} rx="12" fill={color ?? PANEL} fillOpacity={color ? 0.16 : 1} stroke={color ?? NO_READING} strokeWidth="1.6" />
+            <rect x={x + 6} y={y + 6} width={w - 12} height={h - 12} rx="8" fill="none" stroke={INSET_EDGE} strokeOpacity="0.08" />
+            {r && (
+              <>
+                <text x={cx} y={cy - 8} textAnchor="middle" fontFamily={FONT} fontSize="12" fill={READING_NAME}>{r.name}</text>
+                <text x={cx} y={cy + 17} textAnchor="middle" fontFamily={FONT} fontSize="22" fontWeight="700" fill={READING_TEXT}>{r.text}</text>
+              </>
+            )}
           </g>
         );
       })}
-      <rect x="912" y="24" width="22" height="28" rx="3" fill="#0b0c0e" stroke="#2a2e35" strokeWidth="1" />
-      {count(4).map(i => <rect key={i} x={916 + (i % 2) * 8} y={28 + Math.floor(i / 2) * 12} width="6" height="8" rx="1" fill="#040506" />)}
-      {count(6).map(i => (
-        <g key={i}>
-          <rect x={784 + i * 20} y="68" width="14" height="7" rx="1" fill="#30343a" />
-          <rect x={784 + i * 20} y="68" width="3" height="7" fill={COPPER} fillOpacity="0.85" />
-          <rect x={795 + i * 20} y="68" width="3" height="7" fill={COPPER} fillOpacity="0.85" />
-        </g>
-      ))}
-      {[[712, 40], [740, 40], [712, 70], [740, 70]].map(([cx, cy]) => cap(cx, cy, 11))}
-      {[862, 888, 914].map(cx => cap(cx, 118, 10))}
-      {CONTROLLERS.map(([x, y, s]) => (
-        <g key={x}>
-          <rect x={x - 3} y={y - 3} width={s + 6} height={s + 6} rx="2" fill="none" stroke={SILK} strokeOpacity="0.12" strokeWidth="0.8" />
-          {chip(x, y, s)}
-        </g>
-      ))}
-      {/* fan headers on the bottom edge, the BIOS switch on the top edge */}
-      {[786, 826].map(x => (
-        <g key={x}>
-          <rect x={x} y="362" width="30" height="12" rx="1.5" fill="#d9dce1" fillOpacity="0.85" stroke="#8b9099" strokeWidth="0.8" />
-          {count(4).map(k => <rect key={k} x={x + 4 + k * 6.5} y="366" width="3.5" height="4" fill="#2a2e35" />)}
-        </g>
-      ))}
-      <rect x="680" y="13" width="24" height="10" rx="1.5" fill="#22262c" stroke="#3a3f47" strokeWidth="0.8" />
-      <rect x="683" y="15" width="8" height="6" rx="1" fill="#c9ced6" />
-      <g opacity="0.75">
-        {MICRO.map(([x, y, v]) => <Smd key={`${x}-${y}`} x={x} y={y} vertical={v} />)}
-      </g>
 
-      {/* memory chips */}
-      {VRAM.map(([x, y, w, h]) => (
-        <g key={`${x}-${y}`}>
-          <rect x={x - 2.5} y={y - 2.5} width={w + 5} height={h + 5} rx="2" fill="none" stroke={SILK} strokeOpacity="0.12" strokeWidth="0.8" />
-          <rect x={x} y={y} width={w} height={h} rx="2.5" fill={url('vram')} stroke="#0a0b0d" strokeWidth="1" />
-          <rect x={x + 2} y={y + 1.2} width={w - 4} height="1" fill="#fff" fillOpacity="0.08" />
-          <circle cx={x + 4.5} cy={y + 4.5} r="1.5" fill="#3d434b" />
+      {/* the GPU chip: glossy, framed like a package, the core temperature large and the hot spot under it */}
+      {gpuColor && <circle cx={dx + ds / 2} cy={dy + ds / 2} r="130" fill={`url(#${id('die-glow')})`} />}
+      <rect x={dx - 8} y={dy - 8} width={ds + 16} height={ds + 16} rx="14" fill="none" stroke="#3a4049" strokeWidth="1.2" />
+      <rect x={dx} y={dy} width={ds} height={ds} rx="10" fill={`url(#${id('die')})`} stroke={gpuColor ?? '#5a636e'} strokeWidth="1.6" />
+      <path d={`M${dx + 10} ${dy} H${dx + ds * 0.62} L${dx} ${dy + ds * 0.62} V${dy + 10} Q${dx} ${dy} ${dx + 10} ${dy} Z`} fill="#fff" fillOpacity="0.05" />
+      {gpu && (
+        <g role="group" aria-label={[`${gpu.name}, ${gpu.text}`, gpu.second && `${gpu.second.name}, ${gpu.second.text}`].filter(Boolean).join(', ')}>
+          {/* without the hot spot line the two lines sit in the middle of the chip */}
+          <text x={dx + ds / 2} y={dy + (gpu.second ? 58 : 66)} textAnchor="middle" fontFamily={FONT} fontSize="13" fill={READING_NAME}>{gpu.name}</text>
+          <text x={dx + ds / 2} y={dy + (gpu.second ? 98 : 106)} textAnchor="middle" fontFamily={FONT} fontSize="34" fontWeight="700" fill={READING_TEXT}>{gpu.text}</text>
+          {gpu.second && (
+            <text x={dx + ds / 2} y={dy + 128} textAnchor="middle" fontFamily={FONT} fontSize="13" fill={READING_NAME}>
+              <tspan>{gpu.second.name}</tspan>
+              <tspan dx="6" fill={READING_TEXT} fontWeight="600">{gpu.second.text}</tspan>
+            </text>
+          )}
         </g>
-      ))}
-
-      {/* the GPU package: substrate with its capacitors, and the bare chip */}
-      <rect x={px - 4} y={py - 4} width={pw + 8} height={ph + 8} rx="8" fill="none" stroke={SILK} strokeOpacity="0.14" strokeWidth="0.9" />
-      <rect x={px} y={py} width={pw} height={ph} rx="6" fill={url('substrate')} stroke="#2c3631" strokeWidth="1.2" />
-      {count(9).map(k => (
-        <g key={k}><Smd x={266 + k * 12} y={128} vertical /><Smd x={266 + k * 12} y={282} vertical /></g>
-      ))}
-      {count(7).map(k => (
-        <g key={k}><Smd x={232} y={162 + k * 14} /><Smd x={401} y={162 + k * 14} /></g>
-      ))}
-      <rect x={dx} y={dy} width={dw} height={dh} rx="3" fill={url('die')} stroke="#5a636e" strokeWidth="1.2" />
-      <path d={`M${dx} ${dy} H${dx + dw * 0.62} L${dx} ${dy + dh * 0.72} Z`} fill="#fff" fillOpacity="0.05" />
-      <rect x={dx + 2} y={dy + 2} width={dw - 4} height={dh - 4} rx="2" fill="none" stroke="#fff" strokeOpacity="0.05" />
-
-      {/* every glow before any reading, so none covers a neighbouring one */}
-      {readings.map(r => {
-        if (r.celsius === undefined) return null;
-        if (r.spot === 'memory') {
-          return <g key={r.spot}>{VRAM.map(([x, y, w, h]) => <circle key={`${x}-${y}`} cx={x + w / 2} cy={y + h / 2} r="27" fill={url('glow-memory')} />)}</g>;
-        }
-        const [cx, cy] = r.spot === 'gpu' ? [dx + dw / 2, dy + dh / 2] : SPOT_AT[r.spot];
-        return <circle key={r.spot} cx={cx} cy={cy} r={r.spot === 'gpu' ? 70 : 74} fill={url(`glow-${r.spot}`)} />;
-      })}
-      {readings.map(r => {
-        // One column per reading in the box, each as wide as its longer line, a thin divider between two.
-        const parts = r.second ? [{ name: r.name, text: r.text }, r.second] : [{ name: r.name, text: r.text }];
-        const cols = parts.map(p => Math.max(textWidth(p.name, 11), textWidth(p.text, 19) * 1.05) + (r.second ? 22 : 26));
-        const inner = cols.reduce((sum, c) => sum + c, 0);
-        const w = Math.max(92, inner);
-        const cx = Math.min(Math.max(SPOT_AT[r.spot][0], 16 + w / 2), BOARD_W - 16 - w / 2);
-        const cy = SPOT_AT[r.spot][1];
-        const left = cx - inner / 2;
-        return (
-          <g key={r.spot} role="group" aria-label={parts.map(p => `${p.name}, ${p.text}`).join(', ')}>
-            <rect x={cx - w / 2} y={cy - 23} width={w} height="46" rx="9" fill="#0b0d10"
-              stroke={r.celsius === undefined ? NO_READING : heatColor(r.celsius)} strokeWidth="1.6" />
-            {parts.map((p, i) => {
-              const mid = left + cols.slice(0, i).reduce((sum, c) => sum + c, 0) + cols[i] / 2;
-              return (
-                <g key={p.name}>
-                  <text x={mid} y={cy - 7} textAnchor="middle" fontFamily={FONT} fontSize="11" fill={READING_NAME}>{p.name}</text>
-                  <text x={mid} y={cy + 15} textAnchor="middle" fontFamily={FONT} fontSize="19" fontWeight="700" fill={READING_TEXT}>{p.text}</text>
-                </g>
-              );
-            })}
-            {r.second && <rect x={left + cols[0] - 0.5} y={cy - 15} width="1" height="30" fill="#2a2f37" />}
-          </g>
-        );
-      })}
+      )}
     </svg>
   );
 }
