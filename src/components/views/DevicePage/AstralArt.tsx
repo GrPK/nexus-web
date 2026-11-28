@@ -1,9 +1,10 @@
 // Flat drawings of a ROG Astral card for its device page, plain SVG: the card from
 // the side and from its end (Level Sense turns them), the curved arrows that light up
-// the way the card moved, and the card's 12V-2x6 power connector with each pin's
-// current colored by its state (Power detector).
+// the way the card moved, the card's 12V-2x6 power connector with each pin's
+// current colored by its state (Power detector), and the circuit board with its
+// temperatures around the GPU chip (Thermal map).
 import { useId, type ReactNode } from 'react';
-import { connectorTone, type PinTone, type StageExtent } from './astralUtils';
+import { connectorTone, heatColor, type BoardSpot, type PinTone, type StageExtent } from './astralUtils';
 
 // Ids inside an inline SVG are page-wide, so each drawing prefixes its own.
 function useSvgIds(): (name: string) => string {
@@ -230,6 +231,112 @@ export function AstralConnector({ pins, label }: ConnectorProps) {
         <rect x="214" y="208" width="212" height="22" rx="6" fill="#1c1f24" stroke="#4b525c" strokeWidth="2" />
         {[0, 1, 2, 3].map(i => <rect key={i} x={236 + i * 46} y="213" width="30" height="12" rx="3" fill="#0b0c0f" />)}
       </g>
+    </svg>
+  );
+}
+
+// ── Thermal map ─────────────────────────────────────────────────────────────────
+
+export interface BoardReading {
+  /** One of the four spots around the GPU chip, or the chip itself. */
+  spot: BoardSpot | 'gpu';
+  /** In °C, for the glow; absent without a reading. */
+  celsius?: number;
+  /** The reading as shown, in the user's unit. */
+  text: string;
+  /** The spot's name, shown by its reading. */
+  name: string;
+}
+
+const PCB = '#14171b';
+const PART = '#23272d';
+const CHIP = '#1f2329';
+const PART_EDGE = '#3a3f47';
+const CHIP_EDGE = '#4b525c';
+const READING_TEXT = '#f3f4f6';
+const READING_NAME = '#9ca3af';
+// The name's outline is painted under its fill.
+const HALO_FIRST = 'stroke';
+// The board's parts sit where GPU Tweak III draws them: power stages to the left, memory around the chip, more power stages to the right.
+const ROWS = [0, 1, 2, 3, 4, 5, 6].map(i => 34 + i * 32);
+const MEMORY_SIDE_ROWS = [82, 114, 146, 178];
+const SPOT_AT: Record<BoardReading['spot'], readonly [number, number]> = {
+  top: [230, 44],
+  left: [53, 140],
+  right: [412, 140],
+  bottom: [230, 236],
+  gpu: [230, 140],
+};
+
+function PowerStages({ x }: { x: number }) {
+  return (
+    <g>
+      {ROWS.map(y => (
+        <g key={y}>
+          <rect x={x} y={y} width="18" height="18" rx="3" fill={PART} stroke={PART_EDGE} strokeWidth="1.2" />
+          <rect x={x + 26} y={y - 2} width="28" height="22" rx="4" fill={CHIP} stroke={CHIP_EDGE} strokeWidth="1.2" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/**
+ * The card's circuit board seen from the front, laid out like GPU Tweak III's thermal map: each reading sits on its spot with a soft
+ * glow in its temperature's color, the GPU core on the chip in the middle.
+ */
+export function AstralBoardMap({ readings, label }: { readings: readonly BoardReading[]; label: string }) {
+  const id = useSvgIds();
+  return (
+    <svg viewBox="0 0 600 280" xmlns="http://www.w3.org/2000/svg" role="group" aria-label={label}>
+      <defs>
+        {readings.map(r => r.celsius !== undefined && (
+          <radialGradient key={r.spot} id={id(`glow-${r.spot}`)}>
+            <stop offset="0" stopColor={heatColor(r.celsius)} stopOpacity="0.55" />
+            <stop offset="1" stopColor={heatColor(r.celsius)} stopOpacity="0" />
+          </radialGradient>
+        ))}
+      </defs>
+      <rect x="6" y="6" width="588" height="268" rx="16" fill={PCB} stroke={PART_EDGE} strokeWidth="1.5" />
+      {[[22, 22], [578, 22], [22, 258], [578, 258]].map(([cx, cy]) => (
+        <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="5" fill="#0b0c0f" stroke={PART_EDGE} />
+      ))}
+      <PowerStages x={24} />
+      <PowerStages x={366} />
+      {ROWS.map(y => <rect key={y} x="434" y={y} width="18" height="18" rx="3" fill={PART} stroke={PART_EDGE} strokeWidth="1.2" />)}
+      <g opacity="0.7">
+        {ROWS.slice(0, 6).map(y => [486, 512].map(x => (
+          <circle key={`${x}-${y}`} cx={x} cy={y + 14} r="8" fill={CHIP} stroke={PART_EDGE} />
+        )))}
+        <rect x="540" y="196" width="36" height="36" rx="4" fill={CHIP} stroke={PART_EDGE} />
+      </g>
+      {/* memory: three above the chip, four on each side, one below */}
+      {[175, 213, 251].map(x => <rect key={x} x={x} y="30" width="34" height="28" rx="3" fill={CHIP} stroke={CHIP_EDGE} strokeWidth="1.2" />)}
+      {MEMORY_SIDE_ROWS.map(y => <rect key={`l${y}`} x="124" y={y} width="26" height="26" rx="3" fill={CHIP} stroke={CHIP_EDGE} strokeWidth="1.2" />)}
+      {MEMORY_SIDE_ROWS.map(y => <rect key={`r${y}`} x="310" y={y} width="26" height="26" rx="3" fill={CHIP} stroke={CHIP_EDGE} strokeWidth="1.2" />)}
+      <rect x="213" y="222" width="34" height="28" rx="3" fill={CHIP} stroke={CHIP_EDGE} strokeWidth="1.2" />
+      {/* the GPU package and its chip */}
+      <rect x="162" y="72" width="136" height="136" rx="6" fill="#1b1e23" stroke={CHIP_EDGE} strokeWidth="1.5" />
+      <rect x="186" y="96" width="88" height="88" rx="4" fill="#2b3038" stroke="#5a616b" strokeWidth="1.5" />
+      <path d="M186 96 H274 L186 184 Z" fill="#fff" fillOpacity="0.04" />
+      {/* every glow first, so none covers a neighbouring reading */}
+      {readings.map(r => r.celsius !== undefined && (
+        <circle key={r.spot} cx={SPOT_AT[r.spot][0]} cy={SPOT_AT[r.spot][1]} r={r.spot === 'gpu' ? 52 : 60} fill={`url(#${id(`glow-${r.spot}`)})`} />
+      ))}
+      {readings.map(r => {
+        const [cx, cy] = SPOT_AT[r.spot];
+        const color = r.celsius === undefined ? undefined : heatColor(r.celsius);
+        const nameY = r.spot === 'bottom' ? cy + 31 : cy - 24;
+        return (
+          <g key={r.spot} role="group" aria-label={`${r.name}, ${r.text}`}>
+            <rect x={cx - 41} y={cy - 16} width="82" height="30" rx="8" fill="#0d0f12" stroke={color ?? CHIP_EDGE} strokeWidth="1.5" />
+            <text x={cx} y={cy + 5.5} textAnchor="middle" fontFamily={FONT} fontSize="17" fontWeight="700" fill={READING_TEXT}>{r.text}</text>
+            {/* a halo in the board's color keeps the name clear of the parts under it */}
+            <text x={cx} y={nameY} textAnchor="middle" fontFamily={FONT} fontSize="13" fill={READING_NAME}
+              stroke={PCB} strokeWidth="4" strokeLinejoin="round" paintOrder={HALO_FIRST}>{r.name}</text>
+          </g>
+        );
+      })}
     </svg>
   );
 }

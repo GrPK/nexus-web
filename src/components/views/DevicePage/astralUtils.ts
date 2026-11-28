@@ -1,4 +1,6 @@
 import type { AstralCard, AstralPinState, AstralState } from '../../../api/astral';
+import type { GpuComponent } from '../../../lib/gpuResolver';
+import { convertTemperature, formatNumber, tempUnitSymbol, type NumberFormat, type TempUnit } from '../../../lib/units';
 
 /** Readings below this many degrees either way count as unchanged. */
 export const STILL_DEG = 0.1;
@@ -147,6 +149,48 @@ export function pollDelayMs(state: AstralState | null, readoutVisible = false): 
 }
 
 export const finite = (v: number | undefined): number | undefined => (v !== undefined && Number.isFinite(v) ? v : undefined);
+
+/** The thermal map's four board spots around the GPU chip, as the service names their sensors (astral/thermal/<spot>). */
+export const BOARD_SPOTS = ['top', 'left', 'right', 'bottom'] as const;
+export type BoardSpot = typeof BOARD_SPOTS[number];
+
+// Cooler to hotter in °C; the glow behind a reading blends between these. A picture scale only, not a limit.
+const HEAT_STOPS: readonly (readonly [number, readonly [number, number, number]])[] = [
+  [30, [79, 140, 255]],
+  [50, [47, 191, 143]],
+  [70, [242, 178, 51]],
+  [90, [239, 68, 68]],
+];
+
+/** The glow color for a temperature in °C, held at the ends of the scale. */
+export function heatColor(celsius: number): string {
+  const first = HEAT_STOPS[0];
+  const last = HEAT_STOPS[HEAT_STOPS.length - 1];
+  let rgb: readonly number[] = celsius <= first[0] ? first[1] : last[1];
+  for (let i = 1; i < HEAT_STOPS.length && celsius > first[0]; i++) {
+    const [t0, c0] = HEAT_STOPS[i - 1];
+    const [t1, c1] = HEAT_STOPS[i];
+    if (celsius <= t1) {
+      const f = (celsius - t0) / (t1 - t0);
+      rgb = c0.map((c, k) => c + (c1[k] - c) * f);
+      break;
+    }
+  }
+  return `rgb(${rgb.map(c => Math.round(c)).join(' ')})`;
+}
+
+/** The GPU core temperature of the card's own GPU on the monitoring stream, when it reports one. */
+export function gpuCoreTemp(gpus: readonly GpuComponent[] | null | undefined, gpuId: string): number | undefined {
+  const gpu = gpus?.find(g => g.id === gpuId) ?? gpus?.find(g => g.sensors.some(s => s.id.startsWith(`${gpuId}/`)));
+  return finite(gpu?.sensors.find(s => s.type === 'Temperature' && s.name === 'GPU Core')?.value);
+}
+
+/** A temperature in the user's unit: whole degrees when they chose whole numbers, one decimal otherwise. */
+export function boardTemp(celsius: number, unit: TempUnit, numberFormat: NumberFormat, whole: boolean): string {
+  const digits = whole ? 0 : 1;
+  const value = formatNumber(convertTemperature(celsius, unit), numberFormat, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return `${value}${tempUnitSymbol(unit)}`;
+}
 
 /** Screen size of one view unit in a stage, up to the stage width: the same number for two views means the same drawn size. */
 export function unitScale(extent: StageExtent, aspect: number): number {

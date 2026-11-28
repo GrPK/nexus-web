@@ -19,7 +19,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('../../../api/astral', () => api);
 
-const live = vi.hoisted(() => ({ sensors: [] as { id: string; value: number }[] }));
+const live = vi.hoisted(() => ({ sensors: [] as { id: string; value: number; name?: string; type?: string }[] }));
 vi.mock('../../../hooks/useMultiplexSocket', () => ({
   useTopic: (topic: string) => (topic === 'gpu' ? [{ id: 'gpu0', name: 'GPU', sensors: live.sensors }] : null),
 }));
@@ -52,6 +52,11 @@ async function mount(state: AstralState) {
 
 const openPower = () => fireEvent.click(screen.getByText('devices.astral.tab.power'));
 const openLevel = () => fireEvent.click(screen.getByText('devices.astral.tab.level'));
+const openThermal = () => fireEvent.click(screen.getByText('devices.astral.tab.thermal'));
+const withThermal = (s: AstralState, available = true) => {
+  s.cards[0].thermal = { available };
+  return s;
+};
 
 describe('AstralDevicePage', () => {
   beforeEach(() => {
@@ -472,5 +477,60 @@ describe('AstralDevicePage', () => {
   it('shows a notice when no card is reported', async () => {
     await mount(base({ cards: [] }));
     expect(screen.getByText('devices.astral.noCard')).toBeInTheDocument();
+  });
+
+  it('offers the thermal map tab only while a card has the map', async () => {
+    await mount(withThermal(base(), false));
+    expect(screen.getByText('devices.astral.tab.power')).toBeInTheDocument();
+    expect(screen.queryByText('devices.astral.tab.thermal')).toBeNull();
+  });
+
+  it('offers no thermal map tab to a service that does not report it', async () => {
+    await mount(base());
+    expect(screen.queryByText('devices.astral.tab.thermal')).toBeNull();
+  });
+
+  it('draws the board temperatures from the sensors and the GPU core on the chip', async () => {
+    live.sensors = [
+      { id: 'gpu0/astral/thermal/top', value: 59.3 },
+      { id: 'gpu0/astral/thermal/left', value: 56.7 },
+      { id: 'gpu0/astral/thermal/right', value: 61.66 },
+      { id: 'gpu0/load/0', name: 'GPU Core', type: 'Load', value: 97 },
+      { id: 'gpu0/temperature/0', name: 'GPU Core', type: 'Temperature', value: 62.4 },
+    ];
+    await mount(withThermal(base()));
+    openThermal();
+    expect(screen.getByRole('group', { name: 'devices.astral.thermal.view' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /^devices\.astral\.thermal\.top, 59[.,]3°C$/ })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /^devices\.astral\.thermal\.left, 56[.,]7°C$/ })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /^devices\.astral\.thermal\.right, 61[.,]7°C$/ })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /^devices\.astral\.thermal\.gpu, 62[.,]4°C$/ })).toBeInTheDocument();
+    // A spot without a reading says so instead of showing a number.
+    expect(screen.getByRole('group', { name: 'devices.astral.thermal.bottom, --' })).toBeInTheDocument();
+    expect(screen.getByText('devices.astral.thermal.hint')).toBeInTheDocument();
+  });
+
+  it('names the card on the map and says which of several has none', async () => {
+    const s = withThermal(base());
+    s.cards.push({ ...s.cards[0], gpuId: 'gpu1', name: 'Second', thermal: { available: false } });
+    await mount(s);
+    openThermal();
+    expect(screen.getByRole('group', { name: 'ROG Astral, devices.astral.thermal.view' })).toBeInTheDocument();
+    expect(screen.getByText('Second')).toBeInTheDocument();
+    expect(screen.getByText('devices.astral.thermal.none')).toBeInTheDocument();
+  });
+
+  it('goes back to Level Sense when the map stops being offered', async () => {
+    vi.useFakeTimers();
+    api.fetchAstral.mockResolvedValue(withThermal(base()));
+    await act(async () => { render(<AstralDevicePage />); });
+    await act(async () => { openThermal(); });
+    expect(screen.getByRole('group', { name: 'devices.astral.thermal.view' })).toBeInTheDocument();
+    api.fetchAstral.mockResolvedValue(withThermal(base(), false));
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    vi.useRealTimers();
+    expect(screen.queryByRole('group', { name: 'devices.astral.thermal.view' })).toBeNull();
+    expect(screen.queryByText('devices.astral.tab.thermal')).toBeNull();
+    expect(screen.getByText('devices.astral.calibrate')).toBeInTheDocument();
   });
 });

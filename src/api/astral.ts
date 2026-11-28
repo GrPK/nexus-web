@@ -7,6 +7,8 @@ export interface AstralCard {
   gpuId: string;
   name: string;
   level: { available: boolean; calibrating: boolean; calibratedAtMs?: number };
+  /** The thermal map; its temperatures arrive as the GPU's sensors astral/thermal/{top,left,right,bottom}. Absent from older services. */
+  thermal?: { available: boolean };
   pins: { amps: number; state: AstralPinState }[];
   /** The worst pin. */
   state: AstralPinState;

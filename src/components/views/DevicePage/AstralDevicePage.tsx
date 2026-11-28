@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Rotate3d, Zap } from 'lucide-react';
+import { Rotate3d, Thermometer, Zap } from 'lucide-react';
 import {
   calibrateAstral, cancelAstralShutdown, fetchAstral, saveAstralSettings, shutdownAstralNow,
   type AstralCard, type AstralSettings, type AstralState,
@@ -18,16 +18,17 @@ import { SettingSelect, SettingToggle } from '../../common/SettingRow/SettingRow
 import { SettingsSection } from '../../common/SettingsSection/SettingsSection';
 import { ViewHeader } from '../../common/ViewHeader/ViewHeader';
 import {
-  AstralArcArrow, AstralConnector, AstralEndView, AstralSideView, AstralTiltLabels,
-  SAG_EXTENT, SAG_PIVOT, SAG_VIEW, TILT_EXTENT, TILT_PIVOT, TILT_VIEW,
+  AstralArcArrow, AstralBoardMap, AstralConnector, AstralEndView, AstralSideView, AstralTiltLabels,
+  SAG_EXTENT, SAG_PIVOT, SAG_VIEW, TILT_EXTENT, TILT_PIVOT, TILT_VIEW, type BoardReading,
 } from './AstralArt';
 import {
+  BOARD_SPOTS, boardTemp, gpuCoreTemp,
   CALIBRATE_SECONDS, CRITICAL_SECONDS, LIMITS, TIME_CHOICES, WARN_DEG, alertTone, clock, finite, fitStage, levelStatus, pinTone, pollDelayMs,
   POLL_FAILS_BEFORE_NOTICE, WRITE_TIMEOUT_MS, pinGroups, secondsLeft, sensorId, withTimeout, signedDegrees, tiltDirection, tiltWord, unitScale, withCurrent, type StageExtent,
 } from './astralUtils';
 import styles from './AstralDevicePage.module.scss';
 
-type Tab = 'level' | 'power';
+type Tab = 'level' | 'power' | 'thermal';
 type ConfirmKind = 'calibrate' | 'equalizer' | 'shutdown' | 'critical' | 'now';
 interface Confirm { kind: ConfirmKind; gpuId?: string }
 
@@ -35,6 +36,7 @@ const P = 'devices.astral.';
 const TABS: readonly { key: Tab; icon: ReactNode }[] = [
   { key: 'level', icon: <Rotate3d size={14} /> },
   { key: 'power', icon: <Zap size={14} /> },
+  { key: 'thermal', icon: <Thermometer size={14} /> },
 ];
 // Both views share one shape so the two panels line up.
 const STAGE_ASPECT = 1.9;
@@ -99,10 +101,10 @@ function Panel({ title, stage, value, over, words, hint, legend }: PanelProps) {
   );
 }
 
-/** The ROG Astral page: Level Sense (sag and lean) and the Power detector (12V-2x6 pins). */
+/** The ROG Astral page: Level Sense (sag and lean), the Power detector (12V-2x6 pins) and the Thermal map (board temperatures). */
 export function AstralDevicePage() {
   const { t, language } = useTranslation();
-  const { dateFormat, timeFormat } = useUnitPrefs();
+  const { dateFormat, timeFormat, monitoringTempUnit, numberFormat, monitoringWholeNumbers } = useUnitPrefs();
   const gpus = useTopic<GpuComponent[]>('gpu', true);
   const [snap, setSnap] = useState<{ state: AstralState; at: number } | null>(null);
   const state = snap?.state ?? null;
@@ -237,6 +239,10 @@ export function AstralDevicePage() {
     withCurrent(TIME_CHOICES, current).map(n => ({ value: String(n), label: t(`${P}seconds`, { n }) }));
   const empty = state.cards.length === 0;
   const multi = state.cards.length > 1;
+  // The Thermal map tab exists only while a card offers the map; its tab falls back to Level Sense when that stops.
+  const thermalShown = state.cards.some(c => c.thermal?.available);
+  const tabs = TABS.filter(x => x.key !== 'thermal' || thermalShown);
+  const shownTab: Tab = tab === 'thermal' && !thermalShown ? 'level' : tab;
   const countdownCard = multi ? state.cards.find(c => c.gpuId === state.countdown?.gpuId) : undefined;
 
   const confirmActions: Record<ConfirmKind, { onConfirm: () => void; destructive: boolean; action: string }> = {
@@ -350,13 +356,42 @@ export function AstralDevicePage() {
     );
   };
 
+  // The board as GPU Tweak III draws it: four spots around the chip from the card's sensors, the GPU core on the chip.
+  const thermalView = (card: AstralCard) => {
+    if (!card.thermal?.available) {
+      return (
+        <div key={card.gpuId} className={styles.tab}>
+          {multi && <h3 className={styles.panelTitle}>{card.name}</h3>}
+          <Notice tone="info" role="status">{t(`${P}thermal.none`)}</Notice>
+        </div>
+      );
+    }
+    const reading = (spot: BoardReading['spot'], celsius: number | undefined): BoardReading => ({
+      spot,
+      celsius,
+      text: celsius === undefined ? '--' : boardTemp(celsius, monitoringTempUnit, numberFormat, monitoringWholeNumbers),
+      name: t(`${P}thermal.${spot}`),
+    });
+    const readings = [
+      ...BOARD_SPOTS.map(spot => reading(spot, finite(live.get(sensorId(card.gpuId, `thermal/${spot}`))))),
+      reading('gpu', gpuCoreTemp(gpus, card.gpuId)),
+    ];
+    return (
+      <div key={card.gpuId} className={styles.thermal}>
+        {multi && <h3 className={styles.panelTitle}>{card.name}</h3>}
+        <AstralBoardMap readings={readings} label={multi ? `${card.name}, ${t(`${P}thermal.view`)}` : t(`${P}thermal.view`)} />
+        <p className={styles.hint}>{t(`${P}thermal.hint`)}</p>
+      </div>
+    );
+  };
+
   return (
     <div className={styles.page}>
       <ViewHeader
         // eslint-disable-next-line i18next/no-literal-string -- brand + model name
         title="ROG Astral"
-        tabs={empty ? undefined : TABS.map(({ key, icon }) => ({ key, icon, label: t(`${P}tab.${key}`) }))}
-        activeTab={tab}
+        tabs={empty ? undefined : tabs.map(({ key, icon }) => ({ key, icon, label: t(`${P}tab.${key}`) }))}
+        activeTab={shownTab}
         onTabChange={key => setTab(key as Tab)}
       />
       <div className={styles.body}>
@@ -398,9 +433,11 @@ export function AstralDevicePage() {
 
         {empty && <Notice tone="info" role="status">{t(`${P}noCard`)}</Notice>}
 
-        {!empty && tab === 'level' && state.cards.map(levelView)}
+        {!empty && shownTab === 'level' && state.cards.map(levelView)}
 
-        {!empty && tab === 'power' && (
+        {!empty && shownTab === 'thermal' && state.cards.map(thermalView)}
+
+        {!empty && shownTab === 'power' && (
           <div className={styles.powerGrid}>
             <div className={styles.powerColumn}>
               {state.cards.map(powerView)}
