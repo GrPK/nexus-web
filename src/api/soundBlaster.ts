@@ -34,6 +34,8 @@ export interface SoundBlasterState {
   micEqBandHz: number[];
   /** Windows' volume of the card's own endpoints, playback first. */
   mixer: SoundBlasterMixerChannel[];
+  /** Monitoring: the card's inputs played straight to its output, mixed in by the card. Absent from older services. */
+  monitoring?: SoundBlasterMonitorLine[];
   /** Modes saved in Nexus, and the one the device matches now. */
   modes: string[];
   activeMode?: string | null;
@@ -56,6 +58,18 @@ export interface SoundBlasterMixerChannel {
   /** 0 to 1. */
   volume: number;
   muted: boolean;
+}
+
+export interface SoundBlasterMonitorLine {
+  /** The input as the card names it: "Line In", "External Mic", "SPDIF In". */
+  name: string;
+  /** Heard on the output. */
+  on: boolean;
+  /** 0 to 1, the scale of Creative App's slider. */
+  level: number;
+  db: number;
+  minDb: number;
+  maxDb: number;
 }
 
 /** Parameter families: playback (SBX and EQ), recording (mic), decoder. */
@@ -94,6 +108,9 @@ export const setSoundBlasterMicEq = (preset: string) => postService<SoundBlaster
 
 export const setSoundBlasterMixer = (id: string, patch: { volume?: number; muted?: boolean }) =>
   postService<SoundBlasterState>(`${BASE}/mixer`, { id, ...patch });
+
+export const setSoundBlasterMonitoring = (name: string, patch: { level?: number; on?: boolean }) =>
+  postService<SoundBlasterState>(`${BASE}/monitoring`, { name, ...patch });
 
 /** Keeps the current playback settings under a name; the same name replaces it. */
 export const saveSoundBlasterMode = (name: string) => postService<SoundBlasterState>(`${BASE}/modes`, { name });
