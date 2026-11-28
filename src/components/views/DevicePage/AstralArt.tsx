@@ -248,6 +248,8 @@ export interface BoardReading {
   text: string;
   /** The spot's name, shown above its reading. */
   name: string;
+  /** A second reading in the same box, beside the first (the hot spot beside the GPU core). */
+  second?: { name: string; text: string };
 }
 
 type Box = readonly [x: number, y: number, w: number, h: number];
@@ -508,15 +510,28 @@ export function AstralBoardMap({ readings, label }: { readings: readonly BoardRe
         return <circle key={r.spot} cx={cx} cy={cy} r={r.spot === 'gpu' ? 70 : 74} fill={url(`glow-${r.spot}`)} />;
       })}
       {readings.map(r => {
-        const w = Math.max(92, Math.max(textWidth(r.name, 11), textWidth(r.text, 19) * 1.05) + 26);
+        // One column per reading in the box, each as wide as its longer line, a thin divider between two.
+        const parts = r.second ? [{ name: r.name, text: r.text }, r.second] : [{ name: r.name, text: r.text }];
+        const cols = parts.map(p => Math.max(textWidth(p.name, 11), textWidth(p.text, 19) * 1.05) + (r.second ? 22 : 26));
+        const inner = cols.reduce((sum, c) => sum + c, 0);
+        const w = Math.max(92, inner);
         const cx = Math.min(Math.max(SPOT_AT[r.spot][0], 16 + w / 2), BOARD_W - 16 - w / 2);
         const cy = SPOT_AT[r.spot][1];
+        const left = cx - inner / 2;
         return (
-          <g key={r.spot} role="group" aria-label={`${r.name}, ${r.text}`}>
+          <g key={r.spot} role="group" aria-label={parts.map(p => `${p.name}, ${p.text}`).join(', ')}>
             <rect x={cx - w / 2} y={cy - 23} width={w} height="46" rx="9" fill="#0b0d10"
               stroke={r.celsius === undefined ? NO_READING : heatColor(r.celsius)} strokeWidth="1.6" />
-            <text x={cx} y={cy - 7} textAnchor="middle" fontFamily={FONT} fontSize="11" fill={READING_NAME}>{r.name}</text>
-            <text x={cx} y={cy + 15} textAnchor="middle" fontFamily={FONT} fontSize="19" fontWeight="700" fill={READING_TEXT}>{r.text}</text>
+            {parts.map((p, i) => {
+              const mid = left + cols.slice(0, i).reduce((sum, c) => sum + c, 0) + cols[i] / 2;
+              return (
+                <g key={p.name}>
+                  <text x={mid} y={cy - 7} textAnchor="middle" fontFamily={FONT} fontSize="11" fill={READING_NAME}>{p.name}</text>
+                  <text x={mid} y={cy + 15} textAnchor="middle" fontFamily={FONT} fontSize="19" fontWeight="700" fill={READING_TEXT}>{p.text}</text>
+                </g>
+              );
+            })}
+            {r.second && <rect x={left + cols[0] - 0.5} y={cy - 15} width="1" height="30" fill="#2a2f37" />}
           </g>
         );
       })}

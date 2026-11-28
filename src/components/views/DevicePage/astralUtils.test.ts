@@ -3,7 +3,7 @@ import type { AstralCard, AstralState } from '../../../api/astral';
 import type { GpuComponent } from '../../../lib/gpuResolver';
 import {
   alertTone, clock, connectorTone, fitStage, levelStatus, pinTone, pollDelayMs, withTimeout, secondsLeft, signedDegrees, tiltWord, unitScale, withCurrent, pinGroups,
-  BOARD_SPOTS, boardTemp, gpuCoreTemp, gpuMemoryJunctionTemp, heatColor,
+  BOARD_SPOTS, boardTemp, gpuCoreTemp, gpuMemoryJunctionTemp, heatColor, hottestIndex,
 } from './astralUtils';
 
 const card = (over: Partial<AstralCard> = {}): AstralCard => ({
@@ -215,6 +215,12 @@ describe('thermal map', () => {
     expect(gpuCoreTemp(null, '/gpu-nvidia/0')).toBeUndefined();
     expect(gpuCoreTemp(gpus, '/gpu-nvidia/7')).toBeUndefined();
     expect(gpuCoreTemp([{ ...gpus[1], sensors: [gpus[1].sensors[0]] }], '/gpu-nvidia/0')).toBeUndefined();
+  });
+
+  it('finds the hottest value, the first on a tie, and none in an empty list', () => {
+    expect(hottestIndex([50, 54, 52, 54])).toBe(1);
+    expect(hottestIndex([Number.NaN, 3])).toBe(1);
+    expect(hottestIndex([])).toBe(-1);
   });
 
   it('formats a board temperature in the chosen unit and precision', () => {

@@ -22,7 +22,7 @@ import {
   SAG_EXTENT, SAG_PIVOT, SAG_VIEW, TILT_EXTENT, TILT_PIVOT, TILT_VIEW, type BoardReading,
 } from './AstralArt';
 import {
-  BOARD_SPOTS, boardTemp, gpuCoreTemp, gpuMemoryJunctionTemp,
+  BOARD_SPOTS, boardTemp, gpuCoreTemp, gpuMemoryJunctionTemp, heatColor, hottestIndex,
   CALIBRATE_SECONDS, CRITICAL_SECONDS, LIMITS, TIME_CHOICES, WARN_DEG, alertTone, clock, finite, fitStage, levelStatus, pinTone, pollDelayMs,
   POLL_FAILS_BEFORE_NOTICE, WRITE_TIMEOUT_MS, pinGroups, secondsLeft, sensorId, withTimeout, signedDegrees, tiltDirection, tiltWord, unitScale, withCurrent, type StageExtent,
 } from './astralUtils';
@@ -372,16 +372,46 @@ export function AstralDevicePage() {
       text: celsius === undefined ? '--' : boardTemp(celsius, monitoringTempUnit, numberFormat, monitoringWholeNumbers),
       name: t(`${P}thermal.${spot}`),
     });
+    const temp = (c: number) => boardTemp(c, monitoringTempUnit, numberFormat, monitoringWholeNumbers);
+    // Hot spot and memory chips come from HWiNFO; the live sensors lead, the polled state fills in.
+    const chips = card.chipTemps?.available ? card.chipTemps : undefined;
+    const hotSpot = chips ? finite(live.get(sensorId(card.gpuId, 'hotspot'))) ?? finite(chips.hotSpotC) : undefined;
+    const gpu = reading('gpu', gpuCoreTemp(gpus, card.gpuId));
     const readings = [
       ...BOARD_SPOTS.map(spot => reading(spot, finite(live.get(sensorId(card.gpuId, `thermal/${spot}`))))),
-      reading('gpu', gpuCoreTemp(gpus, card.gpuId)),
+      hotSpot === undefined ? gpu : { ...gpu, second: { name: t(`${P}thermal.hotspot`), text: temp(hotSpot) } },
       reading('memory', gpuMemoryJunctionTemp(gpus, card.gpuId)),
     ];
+    const memory = (chips?.memory ?? []).map(m => ({
+      channel: m.channel,
+      celsius: finite(live.get(sensorId(card.gpuId, `memory/${m.channel.toLowerCase()}`))) ?? m.temperatureC,
+    }));
+    const hottest = hottestIndex(memory.map(m => m.celsius));
     return (
       <div key={card.gpuId} className={styles.thermal}>
         {multi && <h3 className={styles.panelTitle}>{card.name}</h3>}
         <AstralBoardMap readings={readings} label={multi ? `${card.name}, ${t(`${P}thermal.view`)}` : t(`${P}thermal.view`)} />
         <p className={styles.hint}>{t(`${P}thermal.hint`)}</p>
+        {!chips && <p className={styles.hint}>{t(`${P}thermal.needsHwinfo`)}</p>}
+        {memory.length > 0 && (
+          <section className={styles.chips} aria-label={t(`${P}thermal.chips`)}>
+            <h4 className={styles.chipsTitle}>{t(`${P}thermal.chips`)}</h4>
+            <ul className={styles.chipGrid}>
+              {memory.map((m, i) => (
+                <li
+                  key={m.channel}
+                  className={i === hottest ? `${styles.chip} ${styles.chipHot}` : styles.chip}
+                  style={i === hottest ? { borderColor: heatColor(m.celsius) } : undefined}
+                  aria-label={`${i === hottest ? t(`${P}thermal.chipHottest`, { channel: m.channel }) : m.channel}, ${temp(m.celsius)}`}
+                >
+                  <span className={styles.chipName}>{m.channel}</span>
+                  <span className={styles.chipValue}>{temp(m.celsius)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className={styles.hint}>{t(`${P}thermal.chipsHint`)}</p>
+          </section>
+        )}
       </div>
     );
   };

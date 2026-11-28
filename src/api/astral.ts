@@ -9,6 +9,11 @@ export interface AstralCard {
   level: { available: boolean; calibrating: boolean; calibratedAtMs?: number };
   /** The thermal map; its temperatures arrive as the GPU's sensors astral/thermal/{top,left,right,bottom}. Absent from older services. */
   thermal?: { available: boolean };
+  /**
+   * GPU hot spot and per-chip memory temperatures, which on RTX 50 cards only HWiNFO's shared memory has. They also arrive as
+   * the GPU's sensors astral/hotspot and astral/memory/{channel}. Absent from older services; hotSpotC absent when unknown.
+   */
+  chipTemps?: { available: boolean; source: string; hotSpotC?: number; memory: { channel: string; temperatureC: number }[] };
   pins: { amps: number; state: AstralPinState }[];
   /** The worst pin. */
   state: AstralPinState;

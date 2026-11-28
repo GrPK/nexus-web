@@ -191,6 +191,15 @@ export const gpuCoreTemp = (gpus: readonly GpuComponent[] | null | undefined, gp
 /** The hottest memory chip of the card's own GPU (the driver's memory junction temperature), when it reports one. */
 export const gpuMemoryJunctionTemp = (gpus: readonly GpuComponent[] | null | undefined, gpuId: string) => gpuTemp(gpus, gpuId, 'GPU Memory Junction');
 
+/** Where the highest value is, the first one on a tie; -1 for none. */
+export function hottestIndex(values: readonly number[]): number {
+  let best = -1;
+  values.forEach((v, i) => {
+    if (Number.isFinite(v) && (best < 0 || v > values[best])) best = i;
+  });
+  return best;
+}
+
 /** A temperature in the user's unit: whole degrees when they chose whole numbers, one decimal otherwise. */
 export function boardTemp(celsius: number, unit: TempUnit, numberFormat: NumberFormat, whole: boolean): string {
   const digits = whole ? 0 : 1;

@@ -521,6 +521,47 @@ describe('AstralDevicePage', () => {
     expect(screen.getByRole('group', { name: /^devices\.astral\.thermal\.top, 45[.,]6°C$/ })).toBeInTheDocument();
   });
 
+  it('puts the hot spot beside the GPU core and lists the memory chips with the hottest marked', async () => {
+    live.sensors = [
+      { id: 'gpu0/temperature/0', name: 'GPU Core', type: 'Temperature', value: 41.06 },
+      { id: 'gpu0/astral/hotspot', value: 44.94 },
+      { id: 'gpu0/astral/memory/d0', value: 55 },
+    ];
+    const s = withThermal(base());
+    s.cards[0].chipTemps = {
+      available: true,
+      source: 'hwinfo',
+      hotSpotC: 40,
+      memory: [{ channel: 'A0', temperatureC: 52 }, { channel: 'A1', temperatureC: 50 }, { channel: 'D0', temperatureC: 52 }],
+    };
+    await mount(s);
+    openThermal();
+    expect(screen.getByRole('group', { name: /^devices\.astral\.thermal\.gpu, 41[.,]1°C, devices\.astral\.thermal\.hotspot, 44[.,]9°C$/ })).toBeInTheDocument();
+    const chips = screen.getByRole('region', { name: 'devices.astral.thermal.chips' });
+    expect(within(chips).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(chips).getByRole('listitem', { name: /^A0, 52[.,]0°C$/ })).toBeInTheDocument();
+    // The live sensor (55) wins over the polled state (52), which makes D0 the hottest.
+    expect(within(chips).getByRole('listitem', { name: /^devices\.astral\.thermal\.chipHottest:\{"channel":"D0"\}, 55[.,]0°C$/ })).toBeInTheDocument();
+    expect(screen.getByText('devices.astral.thermal.chipsHint')).toBeInTheDocument();
+    expect(screen.queryByText('devices.astral.thermal.needsHwinfo')).toBeNull();
+  });
+
+  it('says where the hot spot and memory chips come from while HWiNFO gives nothing', async () => {
+    const s = withThermal(base());
+    s.cards[0].chipTemps = { available: false, source: 'hwinfo', memory: [] };
+    await mount(s);
+    openThermal();
+    expect(screen.getByText('devices.astral.thermal.needsHwinfo')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'devices.astral.thermal.chips' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'devices.astral.thermal.gpu, --' })).toBeInTheDocument();
+  });
+
+  it('says the same to a service that does not report chip temperatures', async () => {
+    await mount(withThermal(base()));
+    openThermal();
+    expect(screen.getByText('devices.astral.thermal.needsHwinfo')).toBeInTheDocument();
+  });
+
   it('names the card on the map and says which of several has none', async () => {
     const s = withThermal(base());
     s.cards.push({ ...s.cards[0], gpuId: 'gpu1', name: 'Second', thermal: { available: false } });
