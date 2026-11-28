@@ -4,7 +4,7 @@ import type { AstroA50State } from '../../../api/astroA50';
 import { useTranslation } from '../../../lib/i18n';
 import { EmptyState } from '../../common/EmptyState/EmptyState';
 import { Notice } from '../../common/Notice/Notice';
-import { SettingRow } from '../../common/SettingRow/SettingRow';
+import { SettingRow, type SettingState } from '../../common/SettingRow/SettingRow';
 import { SettingsSection } from '../../common/SettingsSection/SettingsSection';
 import { Spinner } from '../../common/Spinner/Spinner';
 import { ViewHeader } from '../../common/ViewHeader/ViewHeader';
@@ -18,6 +18,8 @@ const BATTERY_STATE_KEYS: Partial<Record<string, string>> = {
   full: `${P}batteryFull`,
   unknown: `${P}batteryUnknown`,
 };
+
+const TONES: Record<'on' | 'off', SettingState['tone']> = { on: 'good', off: 'neutral' };
 
 /** The type byte as two hex digits, the way the base station sends it. */
 const kindHex = (kind: number) => `0x${kind.toString(16).toUpperCase().padStart(2, '0')}`;
@@ -35,7 +37,7 @@ function HeadsetSection({ state }: { state: AstroA50State }) {
       <SettingRow
         label={t(`${P}connection`)}
         description={connected ? undefined : t(`${P}notConnectedHint`)}
-        state={{ label: t(connected ? `${P}connected` : `${P}notConnected`), tone: connected ? 'good' : 'neutral' }}
+        state={{ label: t(connected ? `${P}connected` : `${P}notConnected`), tone: connected ? TONES.on : TONES.off }}
       />
       <SettingRow label={t(`${P}battery`)} disabled={!connected}>
         <Value>{state.batteryPercent === undefined ? notReported : t(`${P}percent`, { percent: state.batteryPercent })}</Value>
