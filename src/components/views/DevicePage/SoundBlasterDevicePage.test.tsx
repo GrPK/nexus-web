@@ -26,8 +26,10 @@ const api = vi.hoisted(() => ({
   setSoundBlasterMixer: vi.fn(),
   setSoundBlasterMonitoring: vi.fn(),
   setSoundBlasterVoiceClarity: vi.fn(),
+  setSoundBlasterTone: vi.fn(),
   saveSoundBlasterMode: vi.fn(),
   applySoundBlasterMode: vi.fn(),
+  applySoundBlasterSoundMode: vi.fn(),
   renameSoundBlasterMode: vi.fn(),
   deleteSoundBlasterMode: vi.fn(),
 }));
@@ -117,6 +119,15 @@ describe('SoundBlasterDevicePage', () => {
     expect(api.setSoundBlasterVoiceClarity).toHaveBeenCalledWith(false);
   });
 
+  it('keeps the CrystalVoice switch while the master is off, unchecked, so it can be turned back on', async () => {
+    // As the G8 answered with the master off: still listed (voiceClarityMaster), its mask bit clear (voiceClarity false).
+    await mount(state({ voiceClarityMaster: true, voiceClarity: false }));
+    const master = screen.getByRole('switch', { name: `${P}crystalVoice` });
+    expect(master).not.toBeChecked();
+    await act(async () => { fireEvent.click(master); });
+    expect(api.setSoundBlasterVoiceClarity).toHaveBeenCalledWith(true);
+  });
+
   it('writes an effect switch as the parameter Creative uses', async () => {
     await mount(state());
     await act(async () => { fireEvent.click(screen.getByRole('switch', { name: `${P}crystalizer` })); });
@@ -146,6 +157,15 @@ describe('SoundBlasterDevicePage', () => {
     expect(screen.getByRole('switch', { name: `${P}surround` })).toBeEnabled();
     await act(async () => { fireEvent.click(screen.getByRole('switch', { name: `${P}surround` })); });
     expect(api.setSoundBlasterParameter).toHaveBeenCalledWith(0x96, 0x00, 1);
+  });
+
+  it('offers USB Audio Connectivity as two choices with a reconnect note, when the device has it', async () => {
+    await mount(state({ features: { ...state().features, uac2: false } }));
+    // Off is Creative's "PC/Mac and PS4/PS5/Nintendo Switch"; the G8 reads off today.
+    expect(screen.getByRole('radio', { name: `${P}usbAudioConsoles` })).toBeChecked();
+    expect(screen.getByText(`${P}usbAudioHint`)).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: `${P}usbAudioPc` })); });
+    expect(api.setSoundBlasterFeature).toHaveBeenCalledWith('uac2', true);
   });
 
   it('holds the effects under a Direct Mode veil, with a way out', async () => {
@@ -200,6 +220,24 @@ describe('SoundBlasterDevicePage', () => {
     expect(api.setSoundBlasterMonitoring).toHaveBeenCalledWith('External Mic', { on: true });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: `${P}mute:{"name":"${P}chLine"}` })); });
     expect(api.setSoundBlasterMonitoring).toHaveBeenCalledWith('Line In', { on: false });
+  });
+
+  it('lists Creative App's sound modes next to the saved modes and applies one', async () => {
+    await mount(state({
+      soundModes: [{ id: 'Music', name: 'Music' }, { id: 'WorldWar3', name: 'World War 3' }],
+      activeSoundMode: 'Music',
+    }));
+    const picker = screen.getByRole('button', { name: `${P}creativePreset` });
+    expect(picker).toHaveTextContent('Music');
+    await act(async () => { fireEvent.click(picker); });
+    await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'World War 3' })); });
+    expect(api.applySoundBlasterSoundMode).toHaveBeenCalledWith('WorldWar3');
+  });
+
+  it('shows the EQ Bass and Treble the service keeps, next to the pre-amp', async () => {
+    await mount(state({ eqBass: -20, eqTreble: 30 }));
+    expect(screen.getByRole('slider', { name: `${P}eqBass` })).toHaveValue('-20');
+    expect(screen.getByRole('slider', { name: `${P}eqTreble` })).toHaveValue('30');
   });
 
   it('applies, saves, renames and deletes modes through the toolbar', async () => {

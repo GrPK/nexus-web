@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Crosshair, Headphones, Radio, Speaker, Volume2, VolumeX } from 'lucide-react';
 import {
-  DECODER, PLAYBACK, RECORDING, applySoundBlasterMode, deleteSoundBlasterMode, paramKey, renameSoundBlasterMode,
+  DECODER, PLAYBACK, RECORDING, applySoundBlasterMode, applySoundBlasterSoundMode, deleteSoundBlasterMode, paramKey,
+  renameSoundBlasterMode,
   saveSoundBlasterMode, setSoundBlasterFeature, setSoundBlasterFilter, setSoundBlasterMicBoost, setSoundBlasterMicEq,
   setSoundBlasterMixer, setSoundBlasterMonitoring, setSoundBlasterOutput, setSoundBlasterParameter, setSoundBlasterSbx,
-  setSoundBlasterScout, setSoundBlasterVoiceClarity, setSoundBlasterVoiceMorph,
+  setSoundBlasterScout, setSoundBlasterTone, setSoundBlasterVoiceClarity, setSoundBlasterVoiceMorph,
   type SoundBlasterFeature, type SoundBlasterMixerChannel, type SoundBlasterMonitorLine, type SoundBlasterOutput,
   type SoundBlasterState,
 } from '../../../api/soundBlaster';
@@ -51,6 +52,8 @@ const SVM_MODES = ['normal', 'loud', 'night'] as const;
 // Creative's dynamic range values: 1 full, 2 normal, 3 night.
 const RANGES = [{ key: '1', label: 'full' }, { key: '2', label: 'normal' }, { key: '3', label: 'night' }] as const;
 const BOOSTS = [0, 10, 20, 30];
+// Creative's USB Audio Connectivity choices: feature uac2 off (also consoles) or on (optimized for PC/Mac).
+const UAC = [{ key: 'off', label: 'usbAudioConsoles' }, { key: 'on', label: 'usbAudioPc' }] as const;
 // The G8's five DAC filters, in its numbering (Creative App's names for them).
 const FILTER_NAMES = 5;
 // The preset toolbar needs a cap; the service keeps any number of modes.
@@ -63,6 +66,7 @@ const CHANNELS: Record<string, string> = {
 };
 
 const pct = (v: number) => `${Math.round(v)}%`;
+const signed = (v: number) => (v > 0 ? `+${Math.round(v)}` : String(Math.round(v)));
 // A muted mixer channel or an off monitoring line paints its fill in the track's own color, so the level reads unfilled.
 // (Slider always fills since the level style became its only style; a false `trackFill` no longer clears it.)
 const OFF_FILL = 'var(--border-strong)';
@@ -259,6 +263,17 @@ function ModesSection({ state, change }: TabProps) {
           onDelete={id => { void change(() => deleteSoundBlasterMode(id)); }}
         />
       </SettingRow>
+      {!!state.soundModes?.length && (
+        <SettingRow label={t(`${P}creativePreset`)} description={t(`${P}creativePresetHint`)}>
+          <Select
+            ariaLabel={t(`${P}creativePreset`)}
+            value={state.activeSoundMode ?? ''}
+            placeholder={t(`${P}custom`)}
+            options={state.soundModes.map(m => ({ value: m.id, label: m.name }))}
+            onChange={id => { void change(() => applySoundBlasterSoundMode(id)); }}
+          />
+        </SettingRow>
+      )}
     </SettingsSection>
   );
 }
@@ -366,6 +381,12 @@ function PlaybackSections({ state, change }: TabProps) {
             format={dbLabel}
             disabled={off || !eqOn}
           />
+          {state.eqBass !== undefined && (
+            <>
+              <ToneSlider label={t(`${P}eqBass`)} value={state.eqBass} disabled={off || !eqOn} onCommit={v => change(() => setSoundBlasterTone({ bass: v }))} />
+              <ToneSlider label={t(`${P}eqTreble`)} value={state.eqTreble ?? 0} disabled={off || !eqOn} onCommit={v => change(() => setSoundBlasterTone({ treble: v }))} />
+            </>
+          )}
           <EqBands state={state} change={change} disabled={off || !eqOn} />
         </SettingsSection>
       </Veil>
@@ -518,6 +539,23 @@ function MicrophoneSections({ state, change }: TabProps) {
   );
 }
 
+/** The EQ's Bass or Treble (-100..100); the service folds it into the bands the way Creative App does. */
+function ToneSlider({ label, value, disabled, onCommit }: { label: string; value: number; disabled: boolean; onCommit: (v: number) => Promise<boolean> }) {
+  const [drag, setDrag] = useState<number | null>(null);
+  return (
+    <SettingSlider
+      label={label}
+      min={-100}
+      max={100}
+      formatValue={signed}
+      disabled={disabled}
+      value={drag ?? value}
+      onChange={v => setDrag(v)}
+      onCommit={v => { void onCommit(v).then(() => setDrag(cur => (cur === v ? null : cur))); }}
+    />
+  );
+}
+
 /** One endpoint's Windows volume: a slider, with its mute beside the name. */
 function MixerRow({ channel, change }: { channel: SoundBlasterMixerChannel; change: Change }) {
   const { t } = useTranslation();
@@ -632,13 +670,24 @@ function MonitoringSection({ state, change }: TabProps) {
 
 function DeviceSection({ state, change }: TabProps) {
   const { t } = useTranslation();
-  const names: SoundBlasterFeature[] = ['logoLed', 'energySaving', 'volumeSync'];
+  const names: SoundBlasterFeature[] = ['logoLed', 'energySaving', 'volumeSync', 'uac2'];
   if (!names.some(n => state.features[n] !== undefined)) return null;
   return (
     <SettingsSection title={t(`${P}device`)} boxClassName={styles.box}>
       <FeatureToggle state={state} change={change} name="logoLed" label={t(`${P}logoLed`)} />
       <FeatureToggle state={state} change={change} name="energySaving" label={t(`${P}energySaving`)} description={t(`${P}energySavingHint`)} />
       <FeatureToggle state={state} change={change} name="volumeSync" label={t(`${P}volumeSync`)} description={t(`${P}volumeSyncHint`)} />
+      {state.features.uac2 !== undefined && (
+        // The card reconnects when this changes (the service waits for it), like Direct Mode.
+        <SettingRow label={t(`${P}usbAudio`)} description={t(`${P}usbAudioHint`)}>
+          <ChipGroup
+            ariaLabel={t(`${P}usbAudio`)}
+            options={UAC.map(o => ({ key: o.key, label: t(`${P}${o.label}`) }))}
+            activeKey={state.features.uac2 ? UAC[1].key : UAC[0].key}
+            onChange={k => { void change(() => setSoundBlasterFeature('uac2', k === UAC[1].key)); }}
+          />
+        </SettingRow>
+      )}
     </SettingsSection>
   );
 }

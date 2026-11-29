@@ -15,9 +15,12 @@ export interface SoundBlasterState {
   sbx: boolean;
   /** Scout Mode; SBX is off while it is on. */
   scout: boolean;
-  /** The mic processing (CrystalVoice) is on. */
+  /** The mic processing (CrystalVoice master) is on: its live state, from the button mask. */
   voiceClarity: boolean;
-  /** The device has the CrystalVoice master switch. Absent from older services. */
+  /**
+   * The device HAS the CrystalVoice master switch (a capability, not the state: it stays true while the master is off,
+   * so the switch stays shown; its state is `voiceClarity`). Absent from older services.
+   */
   voiceClarityMaster?: boolean;
   /** DSP parameters by "family:id" in hex, e.g. "96:07" (Crystalizer on). Only the ones the device answered. */
   values: Record<string, number>;
@@ -42,9 +45,16 @@ export interface SoundBlasterState {
   /** Modes saved in Nexus, and the one the device matches now. */
   modes: string[];
   activeMode?: string | null;
+  /** Creative App's factory sound modes (read-only), and the one the device matches now for the output in use. */
+  soundModes?: SoundBlasterPreset[];
+  activeSoundMode?: string | null;
+  /** The EQ's Bass and Treble (-100..100), folded into the bands as Creative App does; kept by the service. */
+  eqBass?: number;
+  eqTreble?: number;
 }
 
-export type SoundBlasterFeature = 'directMode' | 'spdifDirect' | 'speakerVirtualization' | 'logoLed' | 'energySaving' | 'volumeSync';
+/** `uac2` is Creative's USB Audio Connectivity: on = "Optimized for PC/Mac", off = also for consoles. */
+export type SoundBlasterFeature = 'directMode' | 'spdifDirect' | 'speakerVirtualization' | 'logoLed' | 'energySaving' | 'volumeSync' | 'uac2';
 
 export interface SoundBlasterPreset {
   id: string;
@@ -126,6 +136,12 @@ export const setSoundBlasterVoiceClarity = (enabled: boolean) => postService<Sou
 export const saveSoundBlasterMode = (name: string) => postService<SoundBlasterState>(`${BASE}/modes`, { name });
 
 export const applySoundBlasterMode = (name: string) => postService<SoundBlasterState>(`${BASE}/modes/apply`, { name });
+
+/** The EQ's Bass and/or Treble (-100..100): the service adds the change of Creative's tone curve to the bands. */
+export const setSoundBlasterTone = (patch: { bass?: number; treble?: number }) => postService<SoundBlasterState>(`${BASE}/tone`, patch);
+
+/** Applies one of Creative App's factory sound modes by id (only what differs is written). */
+export const applySoundBlasterSoundMode = (id: string) => postService<SoundBlasterState>(`${BASE}/sound-modes/apply`, { name: id });
 
 export const renameSoundBlasterMode = (name: string, to: string) => postService<SoundBlasterState>(`${BASE}/modes/rename`, { name, to });
 
