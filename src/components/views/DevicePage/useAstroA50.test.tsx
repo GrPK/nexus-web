@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({ fetchAstroA50: vi.fn() }));
 vi.mock('../../../api/astroA50', () => api);
 
 const st = (batteryPercent: number): AstroA50State => ({
-  present: true, headsetConnected: true, batteryPercent, batteryState: 'discharging', firmware: [], noiseGateOptions: [],
+  present: true, headsetConnected: true, batteryPercent, batteryState: 'discharging', firmware: [], noiseGateOptions: [], sleepOptions: [],
 });
 
 function deferred<T>() {

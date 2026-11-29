@@ -1,15 +1,19 @@
 import { useState, type ReactNode } from 'react';
-import { Headphones, Mic, SlidersHorizontal } from 'lucide-react';
+import { Cable, Headphones, Mic, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import {
-  setAstroBalance, setAstroBrightness, setAstroEq, setAstroNoiseGate, setAstroSidetone, setAstroTones,
-  type AstroA50Eq, type AstroA50EqBand, type AstroA50EqTarget, type AstroA50Gate, type AstroA50State, type AstroA50Tones,
+  setAstroBalance, setAstroBrightness, setAstroEq, setAstroNoiseGate, setAstroRouting, setAstroSidetone, setAstroSleep,
+  setAstroTones, setAstroVolume,
+  type AstroA50Eq, type AstroA50EqBand, type AstroA50EqTarget, type AstroA50Gate, type AstroA50RoutingInput,
+  type AstroA50State, type AstroA50Tones,
 } from '../../../api/astroA50';
 import { useTranslation } from '../../../lib/i18n';
+import { Button } from '../../common/Button/Button';
 import { ChipGroup } from '../../common/ChipGroup/ChipGroup';
 import { EmptyState } from '../../common/EmptyState/EmptyState';
 import { Notice } from '../../common/Notice/Notice';
 import { SettingRow, SettingSlider, type SettingState } from '../../common/SettingRow/SettingRow';
 import { SettingsSection } from '../../common/SettingsSection/SettingsSection';
+import { Slider } from '../../common/Slider/Slider';
 import { Spinner } from '../../common/Spinner/Spinner';
 import { TextInput } from '../../common/TextInput/TextInput';
 import { ViewHeader } from '../../common/ViewHeader/ViewHeader';
@@ -17,13 +21,14 @@ import { useAstroA50 } from './useAstroA50';
 import styles from './AstroA50DevicePage.module.scss';
 
 const P = 'devices.astroA50.';
-type Tab = 'device' | 'headphones' | 'microphone';
+type Tab = 'device' | 'headphones' | 'microphone' | 'routing';
 type Change = (call: () => Promise<AstroA50State | null>) => Promise<boolean>;
 
 const TABS: readonly { key: Tab; icon: ReactNode }[] = [
   { key: 'device', icon: <SlidersHorizontal size={14} /> },
   { key: 'headphones', icon: <Headphones size={14} /> },
   { key: 'microphone', icon: <Mic size={14} /> },
+  { key: 'routing', icon: <Cable size={14} /> },
 ];
 const BATTERY_STATE_KEYS: Partial<Record<string, string>> = {
   discharging: `${P}batteryDischarging`,
@@ -41,8 +46,12 @@ const MICROPHONE: AstroA50EqTarget = 'microphone';
 
 /** The type byte as two hex digits, the way the base station sends it. */
 const kindHex = (kind: number) => `0x${kind.toString(16).toUpperCase().padStart(2, '0')}`;
-/** G HUB shows the sidetone level as a percent of the top level, rounded down. */
-const sidetonePercent = (level: number, max: number) => (max > 0 ? Math.floor((level * 100) / max) : 0);
+/** G HUB shows the sidetone level as a percent of the top level, rounded up (level 2 of 6 is 34). */
+const sidetonePercent = (level: number, max: number) => (max > 0 ? Math.ceil((level * 100) / max) : 0);
+/** G HUB shows the device volume as a percent of the top level, rounded down (level 18 of 21 is 85). */
+const volumePercent = (level: number, max: number) => (max > 0 ? Math.floor((level * 100) / max) : 0);
+/** A routing level as a percent of the top level (G HUB's 80 % and 50 % are 26 and 16 of 32). */
+const routingPercent = (level: number, max: number) => (max > 0 ? Math.round((level * 100) / max) : 0);
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 interface TabProps { state: AstroA50State; change: Change }
@@ -79,7 +88,9 @@ function DeviceSettings({ state, change }: TabProps) {
   const [sidetone, setSidetone] = useState<number | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
   const [brightness, setBrightness] = useState<number | null>(null);
+  const [volume, setVolume] = useState<number | null>(null);
   const sidetoneMax = state.sidetoneMax ?? 0;
+  const volumeMax = state.volumeMax ?? 0;
   const mixMax = state.mixMax ?? 0;
   const middle = mixMax / 2;
   // The slider runs from game on the left to voice on the right; the device counts the other way.
@@ -89,6 +100,7 @@ function DeviceSettings({ state, change }: TabProps) {
     return pos < middle ? t(`${P}balanceGame`, { n: middle - pos }) : t(`${P}balanceVoice`, { n: pos - middle });
   };
   const toneOptions = TONE_CHOICES.map(key => ({ key, label: t(`${P}tones.${key}`) }));
+  const sleepOptions = state.sleepOptions.map(minutes => ({ key: String(minutes), label: t(`${P}minutes`, { n: minutes }) }));
 
   return (
     <SettingsSection title={t(`${P}deviceSettings`)} boxClassName={styles.box}>
@@ -116,11 +128,28 @@ function DeviceSettings({ state, change }: TabProps) {
         onChange={v => setBalance(v)}
         onCommit={v => { void change(() => setAstroBalance(mixMax - v)).then(() => setBalance(cur => (cur === v ? null : cur))); }}
       />
-      <SettingRow label={t(`${P}volume`)} description={t(`${P}volumeHint`)}>
-        <Value>{state.volumeLevel === undefined ? notReported : t(`${P}raw`, { value: state.volumeLevel })}</Value>
-      </SettingRow>
-      <SettingRow label={t(`${P}sleepAfter`)} description={t(`${P}sleepHint`)}>
-        <Value>{state.sleepMinutes === undefined ? notReported : t(`${P}minutes`, { n: state.sleepMinutes })}</Value>
+      <SettingSlider
+        label={t(`${P}volume`)}
+        trackFill
+        min={0}
+        max={volumeMax}
+        step={1}
+        disabled={state.volumeLevel === undefined || volumeMax <= 0}
+        value={volume ?? state.volumeLevel ?? 0}
+        formatValue={v => t(`${P}percent`, { percent: volumePercent(v, volumeMax) })}
+        onChange={v => setVolume(v)}
+        onCommit={v => { void change(() => setAstroVolume(v)).then(() => setVolume(cur => (cur === v ? null : cur))); }}
+      />
+      <SettingRow label={t(`${P}sleepAfter`)} disabled={state.sleepMinutes === undefined}>
+        {state.sleepMinutes !== undefined && !state.sleepOptions.includes(state.sleepMinutes) && (
+          <Value>{t(`${P}minutes`, { n: state.sleepMinutes })}</Value>
+        )}
+        <ChipGroup
+          ariaLabel={t(`${P}sleepAfter`)}
+          options={sleepOptions}
+          activeKey={state.sleepMinutes === undefined ? '' : String(state.sleepMinutes)}
+          onChange={key => { void change(() => setAstroSleep(Number(key))); }}
+        />
       </SettingRow>
       <SettingSlider
         label={t(`${P}brightness`)}
@@ -249,6 +278,73 @@ function EqSection({ target, eq, change, title }: { target: AstroA50EqTarget; eq
   );
 }
 
+/** One routing row: a level slider and a mute button; a source with nothing attached is greyed out. */
+function RoutingInputRow({ input, max, change }: { input: AstroA50RoutingInput; max: number; change: Change }) {
+  const { t } = useTranslation();
+  const [level, setLevel] = useState<number | null>(null);
+  const name = input.source === 'input' ? t(`${P}source.input`, { n: input.index + 1 }) : t(`${P}source.${input.source}`);
+  const muteLabel = t(input.muted ? `${P}unmute` : `${P}mute`, { name });
+  const send = (patch: { level?: number; muted?: boolean }) =>
+    change(() => setAstroRouting({ inputs: [{ index: input.index, ...patch }] }));
+  return (
+    <SettingRow
+      label={name}
+      description={input.connected ? undefined : t(`${P}disconnected`)}
+      disabled={!input.connected}
+    >
+      <span className={styles.routingControl}>
+        <Slider
+          value={level ?? input.level}
+          min={0}
+          max={max}
+          step={1}
+          trackFill
+          ariaLabel={name}
+          disabled={!input.connected}
+          formatValue={v => t(`${P}percent`, { percent: routingPercent(v, max) })}
+          onChange={v => setLevel(v)}
+          onCommit={v => { void send({ level: v }).then(() => setLevel(cur => (cur === v ? null : cur))); }}
+        />
+        <Button
+          size="sm"
+          tone="ghost"
+          icon={input.muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+          aria-label={muteLabel}
+          aria-pressed={input.muted}
+          disabled={!input.connected}
+          onClick={() => { void send({ muted: !input.muted }); }}
+        />
+      </span>
+    </SettingRow>
+  );
+}
+
+/** G HUB's routing page: the Stream port level, then each source with its level and mute. */
+function RoutingTab({ state, change }: TabProps) {
+  const { t } = useTranslation();
+  const [output, setOutput] = useState<number | null>(null);
+  const routing = state.routing;
+  if (!routing) return <NotDecoded text={t(`${P}routingNotRead`)} />;
+  return (
+    <SettingsSection title={t(`${P}routing`)} description={t(`${P}routingHint`)} boxClassName={styles.box}>
+      <SettingSlider
+        label={t(`${P}streamPort`)}
+        trackFill
+        min={0}
+        max={routing.max}
+        step={1}
+        value={output ?? routing.outputLevel}
+        formatValue={v => t(`${P}percent`, { percent: routingPercent(v, routing.max) })}
+        onChange={v => setOutput(v)}
+        onCommit={v => { void change(() => setAstroRouting({ output: v })).then(() => setOutput(cur => (cur === v ? null : cur))); }}
+      />
+      {routing.inputs.map(input => (
+        <RoutingInputRow key={input.index} input={input} max={routing.max} change={change} />
+      ))}
+    </SettingsSection>
+  );
+}
+
 function NotDecoded({ text }: { text: string }) {
   return <SettingsSection boxClassName={styles.box}><SettingRow description={text} /></SettingsSection>;
 }
@@ -296,8 +392,8 @@ function MicrophoneTab({ state, change }: TabProps) {
 
 /**
  * The Astro A50 (5th generation) page, laid out like G HUB's: the device settings, the headphone
- * EQ, and the microphone (noise gate and EQ). Every change is read back from the headset before it
- * shows. The device volume and the sleep timer are only shown: changing them is not decoded yet.
+ * EQ, the microphone (noise gate and EQ) and the routing to the Stream Out port. Every change is
+ * read back from the headset before it shows.
  */
 export function AstroA50DevicePage() {
   const { t } = useTranslation();
@@ -325,6 +421,7 @@ export function AstroA50DevicePage() {
             {tab === 'headphones' && <HeadphonesTab state={state} change={change} />}
             {tab === 'microphone' && <MicrophoneTab state={state} change={change} />}
             {tab === 'device' && <DeviceTab state={state} change={change} />}
+            {tab === 'routing' && <RoutingTab state={state} change={change} />}
           </div>
         )}
       </div>

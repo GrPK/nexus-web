@@ -18,6 +18,9 @@ const api = vi.hoisted(() => ({
   setAstroTones: vi.fn(),
   setAstroNoiseGate: vi.fn(),
   setAstroEq: vi.fn(),
+  setAstroVolume: vi.fn(),
+  setAstroSleep: vi.fn(),
+  setAstroRouting: vi.fn(),
 }));
 vi.mock('../../../api/astroA50', () => api);
 
@@ -62,12 +65,24 @@ const state = (over: Partial<AstroA50State> = {}): AstroA50State => ({
   sidetoneMax: 6,
   mixBalance: 6,
   mixMax: 12,
-  volumeLevel: 17,
+  volumeLevel: 18,
+  volumeMax: 21,
   brightness: 0,
   tones: 'all',
   noiseGate: 'off',
   noiseGateOptions: ['off', 'home', 'night', 'tournament'],
   sleepMinutes: 15,
+  sleepOptions: [15, 30, 60],
+  routing: {
+    outputLevel: 26,
+    max: 32,
+    inputs: [
+      { index: 0, source: 'mic', level: 16, muted: true, connected: true },
+      { index: 1, source: 'game', level: 16, muted: false, connected: true },
+      { index: 2, source: 'bluetooth', level: 16, muted: true, connected: false },
+      { index: 3, source: 'voice', level: 16, muted: false, connected: true },
+    ],
+  },
   headphoneEq: eq(PHONES),
   micEq: eq(BROADCAST, { preset: 'Broadcast', presets: ['Default', 'Competition', 'Broadcast'], minFrequency: 60 }),
   ...over,
@@ -96,7 +111,8 @@ describe('AstroA50DevicePage', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.clearAllMocks();
-    for (const set of [api.setAstroSidetone, api.setAstroBalance, api.setAstroBrightness, api.setAstroTones, api.setAstroNoiseGate, api.setAstroEq]) {
+    for (const set of [api.setAstroSidetone, api.setAstroBalance, api.setAstroBrightness, api.setAstroTones, api.setAstroNoiseGate,
+      api.setAstroEq, api.setAstroVolume, api.setAstroSleep, api.setAstroRouting]) {
       set.mockResolvedValue(state());
     }
   });
@@ -120,14 +136,47 @@ describe('AstroA50DevicePage', () => {
     expect((screen.getByRole('slider', { name: `${P}brightness` }) as HTMLInputElement).value).toBe('0');
   });
 
-  it('shows the volume and the sleep timer read-only, with a note', async () => {
+  it('shows sidetone and volume as G HUB rounds them', async () => {
     await mount(state());
 
-    expect(screen.getByText(`${P}raw:{"value":17}`)).toBeInTheDocument();
-    expect(screen.getByText(`${P}volumeHint`)).toBeInTheDocument();
+    // Level 2 of 6 is 34 % (rounded up), level 18 of 21 is 85 % (rounded down).
+    expect(screen.getByText(`${P}percent:{"percent":34}`)).toBeInTheDocument();
+    expect(screen.getByText(`${P}percent:{"percent":85}`)).toBeInTheDocument();
+    expect((screen.getByRole('slider', { name: `${P}volume` }) as HTMLInputElement).value).toBe('18');
+  });
+
+  it('offers the sleep times and sends the one picked', async () => {
+    await mount(state());
+
     expect(screen.getByText(`${P}minutes:{"n":15}`)).toBeInTheDocument();
-    expect(screen.getByText(`${P}sleepHint`)).toBeInTheDocument();
-    expect(screen.queryByRole('slider', { name: `${P}volume` })).toBeNull();
+    await act(async () => { fireEvent.click(screen.getByText(`${P}minutes:{"n":30}`)); await vi.advanceTimersByTimeAsync(0); });
+
+    expect(api.setAstroSleep).toHaveBeenCalledWith(30);
+  });
+
+  it('lays out the routing like G HUB, with the disconnected source greyed out', async () => {
+    await mount(state());
+    await openTab('routing');
+
+    expect((screen.getByRole('slider', { name: `${P}streamPort` }) as HTMLInputElement).value).toBe('26');
+    expect((screen.getByRole('slider', { name: `${P}source.game` }) as HTMLInputElement).value).toBe('16');
+    expect(screen.getByText(`${P}disconnected`)).toBeInTheDocument();
+    expect((screen.getByRole('slider', { name: `${P}source.bluetooth` }) as HTMLInputElement).disabled).toBe(true);
+    // 26 of 32 shows as 81 %, 16 of 32 as 50 %.
+    expect(screen.getByText(`${P}percent:{"percent":81}`)).toBeInTheDocument();
+  });
+
+  it('mutes and unmutes a source', async () => {
+    await mount(state());
+    await openTab('routing');
+
+    const game = screen.getByRole('button', { name: `${P}mute:{"name":"${P}source.game"}` });
+    expect(game).toHaveAttribute('aria-pressed', 'false');
+    await act(async () => { fireEvent.click(game); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: `${P}unmute:{"name":"${P}source.mic"}` })); await vi.advanceTimersByTimeAsync(0); });
+
+    expect(api.setAstroRouting).toHaveBeenNthCalledWith(1, { inputs: [{ index: 1, muted: true }] });
+    expect(api.setAstroRouting).toHaveBeenNthCalledWith(2, { inputs: [{ index: 0, muted: false }] });
   });
 
   it('changes the sounds setting', async () => {
@@ -225,7 +274,7 @@ describe('AstroA50DevicePage', () => {
   });
 
   it('shows the not found state without the base station, and no tabs', async () => {
-    await mount({ present: false, headsetConnected: false, firmware: [], noiseGateOptions: [] });
+    await mount({ present: false, headsetConnected: false, firmware: [], noiseGateOptions: [], sleepOptions: [] });
 
     expect(screen.getByText(`${P}notFound`)).toBeInTheDocument();
     expect(screen.queryByText(`${P}tab.device`)).not.toBeInTheDocument();
