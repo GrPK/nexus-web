@@ -222,7 +222,7 @@ describe('SoundBlasterDevicePage', () => {
     expect(api.setSoundBlasterMonitoring).toHaveBeenCalledWith('Line In', { on: false });
   });
 
-  it('lists Creative App's sound modes next to the saved modes and applies one', async () => {
+  it('lists the Creative App sound modes next to the saved modes and applies one', async () => {
     await mount(state({
       soundModes: [{ id: 'Music', name: 'Music' }, { id: 'WorldWar3', name: 'World War 3' }],
       activeSoundMode: 'Music',
