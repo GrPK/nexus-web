@@ -47,7 +47,8 @@ export interface SoundBlasterState {
   activeMode?: string | null;
 }
 
-export type SoundBlasterFeature = 'directMode' | 'spdifDirect' | 'speakerVirtualization' | 'logoLed' | 'energySaving' | 'volumeSync';
+/** `uac2` is Creative's USB Audio Connectivity: on = "Optimized for PC/Mac", off = also for consoles. */
+export type SoundBlasterFeature = 'directMode' | 'spdifDirect' | 'speakerVirtualization' | 'logoLed' | 'energySaving' | 'volumeSync' | 'uac2';
 
 export interface SoundBlasterPreset {
   id: string;

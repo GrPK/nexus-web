@@ -157,6 +157,15 @@ describe('SoundBlasterDevicePage', () => {
     expect(api.setSoundBlasterParameter).toHaveBeenCalledWith(0x96, 0x00, 1);
   });
 
+  it('offers USB Audio Connectivity as two choices with a reconnect note, when the device has it', async () => {
+    await mount(state({ features: { ...state().features, uac2: false } }));
+    // Off is Creative's "PC/Mac and PS4/PS5/Nintendo Switch"; the G8 reads off today.
+    expect(screen.getByRole('radio', { name: `${P}usbAudioConsoles` })).toBeChecked();
+    expect(screen.getByText(`${P}usbAudioHint`)).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: `${P}usbAudioPc` })); });
+    expect(api.setSoundBlasterFeature).toHaveBeenCalledWith('uac2', true);
+  });
+
   it('holds the effects under a Direct Mode veil, with a way out', async () => {
     await mount(state({ features: { directMode: true, logoLed: true } }));
     expect(screen.getByRole('switch', { name: `${P}surround`, hidden: true })).toBeDisabled();

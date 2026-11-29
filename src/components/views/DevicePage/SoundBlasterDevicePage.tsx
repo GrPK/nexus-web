@@ -51,6 +51,8 @@ const SVM_MODES = ['normal', 'loud', 'night'] as const;
 // Creative's dynamic range values: 1 full, 2 normal, 3 night.
 const RANGES = [{ key: '1', label: 'full' }, { key: '2', label: 'normal' }, { key: '3', label: 'night' }] as const;
 const BOOSTS = [0, 10, 20, 30];
+// Creative's USB Audio Connectivity choices: feature uac2 off (also consoles) or on (optimized for PC/Mac).
+const UAC = [{ key: 'off', label: 'usbAudioConsoles' }, { key: 'on', label: 'usbAudioPc' }] as const;
 // The G8's five DAC filters, in its numbering (Creative App's names for them).
 const FILTER_NAMES = 5;
 // The preset toolbar needs a cap; the service keeps any number of modes.
@@ -632,13 +634,24 @@ function MonitoringSection({ state, change }: TabProps) {
 
 function DeviceSection({ state, change }: TabProps) {
   const { t } = useTranslation();
-  const names: SoundBlasterFeature[] = ['logoLed', 'energySaving', 'volumeSync'];
+  const names: SoundBlasterFeature[] = ['logoLed', 'energySaving', 'volumeSync', 'uac2'];
   if (!names.some(n => state.features[n] !== undefined)) return null;
   return (
     <SettingsSection title={t(`${P}device`)} boxClassName={styles.box}>
       <FeatureToggle state={state} change={change} name="logoLed" label={t(`${P}logoLed`)} />
       <FeatureToggle state={state} change={change} name="energySaving" label={t(`${P}energySaving`)} description={t(`${P}energySavingHint`)} />
       <FeatureToggle state={state} change={change} name="volumeSync" label={t(`${P}volumeSync`)} description={t(`${P}volumeSyncHint`)} />
+      {state.features.uac2 !== undefined && (
+        // The card reconnects when this changes (the service waits for it), like Direct Mode.
+        <SettingRow label={t(`${P}usbAudio`)} description={t(`${P}usbAudioHint`)}>
+          <ChipGroup
+            ariaLabel={t(`${P}usbAudio`)}
+            options={UAC.map(o => ({ key: o.key, label: t(`${P}${o.label}`) }))}
+            activeKey={state.features.uac2 ? UAC[1].key : UAC[0].key}
+            onChange={k => { void change(() => setSoundBlasterFeature('uac2', k === UAC[1].key)); }}
+          />
+        </SettingRow>
+      )}
     </SettingsSection>
   );
 }
