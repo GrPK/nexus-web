@@ -76,3 +76,16 @@
   min-width: 1.5rem;
   color: var(--text-dim);
 }
+
+// A routing row: the level slider fills the row, the mute button sits after it.
+.routingControl {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(22rem, 100%);
+
+  > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+}
