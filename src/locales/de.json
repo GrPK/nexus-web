@@ -1816,6 +1816,8 @@
   "devices.soundBlaster.echoHint": "Verhindert, dass deine Lautsprecher über das Mikrofon zurückkommen.",
   "devices.soundBlaster.energySaving": "Energiesparen",
   "devices.soundBlaster.energySavingHint": "Geht nach 15 Minuten ohne Nutzung in den Standby.",
+  "devices.soundBlaster.eqBass": "Bass",
+  "devices.soundBlaster.eqTreble": "Höhen",
   "devices.soundBlaster.equalizer": "Equalizer",
   "devices.soundBlaster.equalizerOn": "Equalizer verwenden",
   "devices.soundBlaster.failed": "Der Sound Blaster hat die Änderung nicht übernommen.",

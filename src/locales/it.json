@@ -1816,6 +1816,8 @@
   "devices.soundBlaster.echoHint": "Evita che gli altoparlanti rientrino nel microfono.",
   "devices.soundBlaster.energySaving": "Risparmio energetico",
   "devices.soundBlaster.energySavingHint": "Va in standby dopo 15 minuti senza uso.",
+  "devices.soundBlaster.eqBass": "Bassi",
+  "devices.soundBlaster.eqTreble": "Alti",
   "devices.soundBlaster.equalizer": "Equalizzatore",
   "devices.soundBlaster.equalizerOn": "Usa l'equalizzatore",
   "devices.soundBlaster.failed": "La Sound Blaster non ha accettato la modifica.",

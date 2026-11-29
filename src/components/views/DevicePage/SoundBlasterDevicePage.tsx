@@ -5,7 +5,7 @@ import {
   renameSoundBlasterMode,
   saveSoundBlasterMode, setSoundBlasterFeature, setSoundBlasterFilter, setSoundBlasterMicBoost, setSoundBlasterMicEq,
   setSoundBlasterMixer, setSoundBlasterMonitoring, setSoundBlasterOutput, setSoundBlasterParameter, setSoundBlasterSbx,
-  setSoundBlasterScout, setSoundBlasterVoiceClarity, setSoundBlasterVoiceMorph,
+  setSoundBlasterScout, setSoundBlasterTone, setSoundBlasterVoiceClarity, setSoundBlasterVoiceMorph,
   type SoundBlasterFeature, type SoundBlasterMixerChannel, type SoundBlasterMonitorLine, type SoundBlasterOutput,
   type SoundBlasterState,
 } from '../../../api/soundBlaster';
@@ -66,6 +66,7 @@ const CHANNELS: Record<string, string> = {
 };
 
 const pct = (v: number) => `${Math.round(v)}%`;
+const signed = (v: number) => (v > 0 ? `+${Math.round(v)}` : String(Math.round(v)));
 // A muted mixer channel or an off monitoring line paints its fill in the track's own color, so the level reads unfilled.
 // (Slider always fills since the level style became its only style; a false `trackFill` no longer clears it.)
 const OFF_FILL = 'var(--border-strong)';
@@ -380,6 +381,12 @@ function PlaybackSections({ state, change }: TabProps) {
             format={dbLabel}
             disabled={off || !eqOn}
           />
+          {state.eqBass !== undefined && (
+            <>
+              <ToneSlider label={t(`${P}eqBass`)} value={state.eqBass} disabled={off || !eqOn} onCommit={v => change(() => setSoundBlasterTone({ bass: v }))} />
+              <ToneSlider label={t(`${P}eqTreble`)} value={state.eqTreble ?? 0} disabled={off || !eqOn} onCommit={v => change(() => setSoundBlasterTone({ treble: v }))} />
+            </>
+          )}
           <EqBands state={state} change={change} disabled={off || !eqOn} />
         </SettingsSection>
       </Veil>
@@ -529,6 +536,23 @@ function MicrophoneSections({ state, change }: TabProps) {
         </SettingGroup>
       </SettingsSection>
     </>
+  );
+}
+
+/** The EQ's Bass or Treble (-100..100); the service folds it into the bands the way Creative App does. */
+function ToneSlider({ label, value, disabled, onCommit }: { label: string; value: number; disabled: boolean; onCommit: (v: number) => Promise<boolean> }) {
+  const [drag, setDrag] = useState<number | null>(null);
+  return (
+    <SettingSlider
+      label={label}
+      min={-100}
+      max={100}
+      formatValue={signed}
+      disabled={disabled}
+      value={drag ?? value}
+      onChange={v => setDrag(v)}
+      onCommit={v => { void onCommit(v).then(() => setDrag(cur => (cur === v ? null : cur))); }}
+    />
   );
 }
 

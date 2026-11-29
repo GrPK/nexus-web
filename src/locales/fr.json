@@ -1816,6 +1816,8 @@
   "devices.soundBlaster.echoHint": "Empêche vos enceintes de revenir dans le micro.",
   "devices.soundBlaster.energySaving": "Économie d'énergie",
   "devices.soundBlaster.energySavingHint": "Passe en veille après 15 minutes sans utilisation.",
+  "devices.soundBlaster.eqBass": "Graves",
+  "devices.soundBlaster.eqTreble": "Aigus",
   "devices.soundBlaster.equalizer": "Égaliseur",
   "devices.soundBlaster.equalizerOn": "Utiliser l'égaliseur",
   "devices.soundBlaster.failed": "Le Sound Blaster n'a pas accepté ce changement.",

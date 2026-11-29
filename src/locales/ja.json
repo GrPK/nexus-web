@@ -1816,6 +1816,8 @@
   "devices.soundBlaster.echoHint": "スピーカーの音がマイクに回り込むのを防ぎます。",
   "devices.soundBlaster.energySaving": "省エネ",
   "devices.soundBlaster.energySavingHint": "15 分間使わないとスタンバイになります。",
+  "devices.soundBlaster.eqBass": "低音",
+  "devices.soundBlaster.eqTreble": "高音",
   "devices.soundBlaster.equalizer": "イコライザー",
   "devices.soundBlaster.equalizerOn": "イコライザーを使う",
   "devices.soundBlaster.failed": "Sound Blaster がその変更を受け付けませんでした。",

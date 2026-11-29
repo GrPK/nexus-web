@@ -48,6 +48,9 @@ export interface SoundBlasterState {
   /** Creative App's factory sound modes (read-only), and the one the device matches now for the output in use. */
   soundModes?: SoundBlasterPreset[];
   activeSoundMode?: string | null;
+  /** The EQ's Bass and Treble (-100..100), folded into the bands as Creative App does; kept by the service. */
+  eqBass?: number;
+  eqTreble?: number;
 }
 
 /** `uac2` is Creative's USB Audio Connectivity: on = "Optimized for PC/Mac", off = also for consoles. */
@@ -133,6 +136,9 @@ export const setSoundBlasterVoiceClarity = (enabled: boolean) => postService<Sou
 export const saveSoundBlasterMode = (name: string) => postService<SoundBlasterState>(`${BASE}/modes`, { name });
 
 export const applySoundBlasterMode = (name: string) => postService<SoundBlasterState>(`${BASE}/modes/apply`, { name });
+
+/** The EQ's Bass and/or Treble (-100..100): the service adds the change of Creative's tone curve to the bands. */
+export const setSoundBlasterTone = (patch: { bass?: number; treble?: number }) => postService<SoundBlasterState>(`${BASE}/tone`, patch);
 
 /** Applies one of Creative App's factory sound modes by id (only what differs is written). */
 export const applySoundBlasterSoundMode = (id: string) => postService<SoundBlasterState>(`${BASE}/sound-modes/apply`, { name: id });

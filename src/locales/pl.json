@@ -1825,6 +1825,8 @@
   "devices.soundBlaster.echoHint": "Nie pozwala, by głośniki wracały przez mikrofon.",
   "devices.soundBlaster.energySaving": "Oszczędzanie energii",
   "devices.soundBlaster.energySavingHint": "Przechodzi w stan gotowości po 15 minutach bez użycia.",
+  "devices.soundBlaster.eqBass": "Bas",
+  "devices.soundBlaster.eqTreble": "Soprany",
   "devices.soundBlaster.equalizer": "Korektor",
   "devices.soundBlaster.equalizerOn": "Używaj korektora",
   "devices.soundBlaster.failed": "Sound Blaster nie przyjął tej zmiany.",

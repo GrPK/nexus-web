@@ -1825,6 +1825,8 @@
   "devices.soundBlaster.echoHint": "Не даёт звуку колонок возвращаться через микрофон.",
   "devices.soundBlaster.energySaving": "Энергосбережение",
   "devices.soundBlaster.energySavingHint": "Переходит в режим ожидания через 15 минут бездействия.",
+  "devices.soundBlaster.eqBass": "Низкие",
+  "devices.soundBlaster.eqTreble": "Высокие",
   "devices.soundBlaster.equalizer": "Эквалайзер",
   "devices.soundBlaster.equalizerOn": "Использовать эквалайзер",
   "devices.soundBlaster.failed": "Sound Blaster не принял это изменение.",

@@ -1816,6 +1816,8 @@
   "devices.soundBlaster.echoHint": "防止音箱的声音经麦克风传回。",
   "devices.soundBlaster.energySaving": "节能",
   "devices.soundBlaster.energySavingHint": "15 分钟不使用后进入待机。",
+  "devices.soundBlaster.eqBass": "低音",
+  "devices.soundBlaster.eqTreble": "高音",
   "devices.soundBlaster.equalizer": "均衡器",
   "devices.soundBlaster.equalizerOn": "使用均衡器",
   "devices.soundBlaster.failed": "Sound Blaster 未接受该更改。",

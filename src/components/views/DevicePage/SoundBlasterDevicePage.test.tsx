@@ -26,6 +26,7 @@ const api = vi.hoisted(() => ({
   setSoundBlasterMixer: vi.fn(),
   setSoundBlasterMonitoring: vi.fn(),
   setSoundBlasterVoiceClarity: vi.fn(),
+  setSoundBlasterTone: vi.fn(),
   saveSoundBlasterMode: vi.fn(),
   applySoundBlasterMode: vi.fn(),
   applySoundBlasterSoundMode: vi.fn(),
@@ -231,6 +232,12 @@ describe('SoundBlasterDevicePage', () => {
     await act(async () => { fireEvent.click(picker); });
     await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'World War 3' })); });
     expect(api.applySoundBlasterSoundMode).toHaveBeenCalledWith('WorldWar3');
+  });
+
+  it('shows the EQ Bass and Treble the service keeps, next to the pre-amp', async () => {
+    await mount(state({ eqBass: -20, eqTreble: 30 }));
+    expect(screen.getByRole('slider', { name: `${P}eqBass` })).toHaveValue('-20');
+    expect(screen.getByRole('slider', { name: `${P}eqTreble` })).toHaveValue('30');
   });
 
   it('applies, saves, renames and deletes modes through the toolbar', async () => {

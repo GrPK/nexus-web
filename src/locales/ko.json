@@ -1816,6 +1816,8 @@
   "devices.soundBlaster.echoHint": "스피커 소리가 마이크로 다시 들어가지 않게 합니다.",
   "devices.soundBlaster.energySaving": "절전",
   "devices.soundBlaster.energySavingHint": "15분 동안 사용하지 않으면 대기 상태가 됩니다.",
+  "devices.soundBlaster.eqBass": "저음",
+  "devices.soundBlaster.eqTreble": "고음",
   "devices.soundBlaster.equalizer": "이퀄라이저",
   "devices.soundBlaster.equalizerOn": "이퀄라이저 사용",
   "devices.soundBlaster.failed": "Sound Blaster가 변경을 받아들이지 않았습니다.",

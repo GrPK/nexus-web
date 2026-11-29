@@ -1816,6 +1816,8 @@
   "devices.soundBlaster.echoHint": "防止喇叭的聲音經麥克風傳回。",
   "devices.soundBlaster.energySaving": "節能",
   "devices.soundBlaster.energySavingHint": "15 分鐘未使用後進入待機。",
+  "devices.soundBlaster.eqBass": "低音",
+  "devices.soundBlaster.eqTreble": "高音",
   "devices.soundBlaster.equalizer": "等化器",
   "devices.soundBlaster.equalizerOn": "使用等化器",
   "devices.soundBlaster.failed": "Sound Blaster 未接受此變更。",

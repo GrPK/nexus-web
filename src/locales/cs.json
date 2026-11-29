@@ -1825,6 +1825,8 @@
   "devices.soundBlaster.echoHint": "Zabrání tomu, aby se reproduktory vracely do mikrofonu.",
   "devices.soundBlaster.energySaving": "Úspora energie",
   "devices.soundBlaster.energySavingHint": "Po 15 minutách bez použití přejde do pohotovosti.",
+  "devices.soundBlaster.eqBass": "Basy",
+  "devices.soundBlaster.eqTreble": "Výšky",
   "devices.soundBlaster.equalizer": "Ekvalizér",
   "devices.soundBlaster.equalizerOn": "Použít ekvalizér",
   "devices.soundBlaster.failed": "Sound Blaster změnu nepřijal.",

@@ -1816,6 +1816,8 @@
   "devices.soundBlaster.echoHint": "Impede que as caixas voltem pelo microfone.",
   "devices.soundBlaster.energySaving": "Economia de energia",
   "devices.soundBlaster.energySavingHint": "Entra em espera após 15 minutos sem uso.",
+  "devices.soundBlaster.eqBass": "Graves",
+  "devices.soundBlaster.eqTreble": "Agudos",
   "devices.soundBlaster.equalizer": "Equalizador",
   "devices.soundBlaster.equalizerOn": "Usar o equalizador",
   "devices.soundBlaster.failed": "A Sound Blaster não aceitou essa alteração.",

@@ -1816,6 +1816,8 @@
   "devices.soundBlaster.echoHint": "Voorkomt dat je luidsprekers via de microfoon terugkomen.",
   "devices.soundBlaster.energySaving": "Energiebesparing",
   "devices.soundBlaster.energySavingHint": "Gaat na 15 minuten zonder gebruik in stand-by.",
+  "devices.soundBlaster.eqBass": "Bas",
+  "devices.soundBlaster.eqTreble": "Hoge tonen",
   "devices.soundBlaster.equalizer": "Equalizer",
   "devices.soundBlaster.equalizerOn": "Equalizer gebruiken",
   "devices.soundBlaster.failed": "De Sound Blaster heeft die wijziging niet geaccepteerd.",

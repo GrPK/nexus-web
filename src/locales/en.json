@@ -1816,6 +1816,8 @@
   "devices.soundBlaster.echoHint": "Stops your speakers from coming back through the mic.",
   "devices.soundBlaster.energySaving": "Energy saving",
   "devices.soundBlaster.energySavingHint": "Goes to standby after 15 minutes without use.",
+  "devices.soundBlaster.eqBass": "Bass",
+  "devices.soundBlaster.eqTreble": "Treble",
   "devices.soundBlaster.equalizer": "Equalizer",
   "devices.soundBlaster.equalizerOn": "Use the equalizer",
   "devices.soundBlaster.failed": "The Sound Blaster did not accept that change.",
