@@ -1801,6 +1801,8 @@
   "devices.soundBlaster.chSpeakers": "Reproduktory",
   "devices.soundBlaster.chWhatUHear": "What U Hear (vše, co slyšíte)",
   "devices.soundBlaster.character": "Postava",
+  "devices.soundBlaster.creativePreset": "Předvolba Creative",
+  "devices.soundBlaster.creativePresetHint": "Zvukové režimy aplikace Creative App pro používaný výstup. Výběr změní jen to, co se liší.",
   "devices.soundBlaster.crossover": "Dělicí frekvence",
   "devices.soundBlaster.crystalVoice": "CrystalVoice",
   "devices.soundBlaster.crystalVoiceHint": "Vypne zpracování mikrofonu, nebo ho zapne zpět tak, jak bylo.",

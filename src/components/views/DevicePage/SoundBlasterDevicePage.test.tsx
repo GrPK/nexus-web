@@ -28,6 +28,7 @@ const api = vi.hoisted(() => ({
   setSoundBlasterVoiceClarity: vi.fn(),
   saveSoundBlasterMode: vi.fn(),
   applySoundBlasterMode: vi.fn(),
+  applySoundBlasterSoundMode: vi.fn(),
   renameSoundBlasterMode: vi.fn(),
   deleteSoundBlasterMode: vi.fn(),
 }));
@@ -218,6 +219,18 @@ describe('SoundBlasterDevicePage', () => {
     expect(api.setSoundBlasterMonitoring).toHaveBeenCalledWith('External Mic', { on: true });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: `${P}mute:{"name":"${P}chLine"}` })); });
     expect(api.setSoundBlasterMonitoring).toHaveBeenCalledWith('Line In', { on: false });
+  });
+
+  it('lists Creative App's sound modes next to the saved modes and applies one', async () => {
+    await mount(state({
+      soundModes: [{ id: 'Music', name: 'Music' }, { id: 'WorldWar3', name: 'World War 3' }],
+      activeSoundMode: 'Music',
+    }));
+    const picker = screen.getByRole('button', { name: `${P}creativePreset` });
+    expect(picker).toHaveTextContent('Music');
+    await act(async () => { fireEvent.click(picker); });
+    await act(async () => { fireEvent.click(screen.getByRole('option', { name: 'World War 3' })); });
+    expect(api.applySoundBlasterSoundMode).toHaveBeenCalledWith('WorldWar3');
   });
 
   it('applies, saves, renames and deletes modes through the toolbar', async () => {

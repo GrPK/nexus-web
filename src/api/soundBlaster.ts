@@ -45,6 +45,9 @@ export interface SoundBlasterState {
   /** Modes saved in Nexus, and the one the device matches now. */
   modes: string[];
   activeMode?: string | null;
+  /** Creative App's factory sound modes (read-only), and the one the device matches now for the output in use. */
+  soundModes?: SoundBlasterPreset[];
+  activeSoundMode?: string | null;
 }
 
 /** `uac2` is Creative's USB Audio Connectivity: on = "Optimized for PC/Mac", off = also for consoles. */
@@ -130,6 +133,9 @@ export const setSoundBlasterVoiceClarity = (enabled: boolean) => postService<Sou
 export const saveSoundBlasterMode = (name: string) => postService<SoundBlasterState>(`${BASE}/modes`, { name });
 
 export const applySoundBlasterMode = (name: string) => postService<SoundBlasterState>(`${BASE}/modes/apply`, { name });
+
+/** Applies one of Creative App's factory sound modes by id (only what differs is written). */
+export const applySoundBlasterSoundMode = (id: string) => postService<SoundBlasterState>(`${BASE}/sound-modes/apply`, { name: id });
 
 export const renameSoundBlasterMode = (name: string, to: string) => postService<SoundBlasterState>(`${BASE}/modes/rename`, { name, to });
 

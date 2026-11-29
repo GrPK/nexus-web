@@ -1792,6 +1792,8 @@
   "devices.soundBlaster.chSpeakers": "스피커",
   "devices.soundBlaster.chWhatUHear": "What U Hear (들리는 모든 소리)",
   "devices.soundBlaster.character": "캐릭터",
+  "devices.soundBlaster.creativePreset": "Creative 프리셋",
+  "devices.soundBlaster.creativePresetHint": "사용 중인 출력에 대한 Creative App의 사운드 모드입니다. 하나를 고르면 다른 부분만 바뀝니다.",
   "devices.soundBlaster.crossover": "크로스오버",
   "devices.soundBlaster.crystalVoice": "CrystalVoice",
   "devices.soundBlaster.crystalVoiceHint": "마이크 처리를 끄거나, 이전 상태 그대로 다시 켭니다.",

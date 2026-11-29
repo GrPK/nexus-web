@@ -1792,6 +1792,8 @@
   "devices.soundBlaster.chSpeakers": "スピーカー",
   "devices.soundBlaster.chWhatUHear": "What U Hear（聞こえている音すべて）",
   "devices.soundBlaster.character": "キャラクター",
+  "devices.soundBlaster.creativePreset": "Creative プリセット",
+  "devices.soundBlaster.creativePresetHint": "使用中の出力向けの Creative App のサウンドモードです。選ぶと違う部分だけが変わります。",
   "devices.soundBlaster.crossover": "クロスオーバー",
   "devices.soundBlaster.crystalVoice": "CrystalVoice",
   "devices.soundBlaster.crystalVoiceHint": "マイクの処理をオフにするか、元の状態でオンに戻します。",

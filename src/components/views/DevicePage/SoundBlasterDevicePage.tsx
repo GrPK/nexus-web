@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Crosshair, Headphones, Radio, Speaker, Volume2, VolumeX } from 'lucide-react';
 import {
-  DECODER, PLAYBACK, RECORDING, applySoundBlasterMode, deleteSoundBlasterMode, paramKey, renameSoundBlasterMode,
+  DECODER, PLAYBACK, RECORDING, applySoundBlasterMode, applySoundBlasterSoundMode, deleteSoundBlasterMode, paramKey,
+  renameSoundBlasterMode,
   saveSoundBlasterMode, setSoundBlasterFeature, setSoundBlasterFilter, setSoundBlasterMicBoost, setSoundBlasterMicEq,
   setSoundBlasterMixer, setSoundBlasterMonitoring, setSoundBlasterOutput, setSoundBlasterParameter, setSoundBlasterSbx,
   setSoundBlasterScout, setSoundBlasterVoiceClarity, setSoundBlasterVoiceMorph,
@@ -261,6 +262,17 @@ function ModesSection({ state, change }: TabProps) {
           onDelete={id => { void change(() => deleteSoundBlasterMode(id)); }}
         />
       </SettingRow>
+      {!!state.soundModes?.length && (
+        <SettingRow label={t(`${P}creativePreset`)} description={t(`${P}creativePresetHint`)}>
+          <Select
+            ariaLabel={t(`${P}creativePreset`)}
+            value={state.activeSoundMode ?? ''}
+            placeholder={t(`${P}custom`)}
+            options={state.soundModes.map(m => ({ value: m.id, label: m.name }))}
+            onChange={id => { void change(() => applySoundBlasterSoundMode(id)); }}
+          />
+        </SettingRow>
+      )}
     </SettingsSection>
   );
 }

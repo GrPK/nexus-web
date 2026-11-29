@@ -1792,6 +1792,8 @@
   "devices.soundBlaster.chSpeakers": "Enceintes",
   "devices.soundBlaster.chWhatUHear": "What U Hear (tout ce que vous entendez)",
   "devices.soundBlaster.character": "Personnage",
+  "devices.soundBlaster.creativePreset": "Préréglage Creative",
+  "devices.soundBlaster.creativePresetHint": "Les modes sonores de Creative App pour la sortie utilisée. En choisir un ne change que ce qui diffère.",
   "devices.soundBlaster.crossover": "Fréquence de coupure",
   "devices.soundBlaster.crystalVoice": "CrystalVoice",
   "devices.soundBlaster.crystalVoiceHint": "Désactive le traitement du micro, ou le réactive tel qu'il était.",

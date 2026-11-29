@@ -1801,6 +1801,8 @@
   "devices.soundBlaster.chSpeakers": "Колонки",
   "devices.soundBlaster.chWhatUHear": "What U Hear (всё, что вы слышите)",
   "devices.soundBlaster.character": "Персонаж",
+  "devices.soundBlaster.creativePreset": "Пресет Creative",
+  "devices.soundBlaster.creativePresetHint": "Звуковые режимы Creative App для используемого выхода. Выбор меняет только то, что отличается.",
   "devices.soundBlaster.crossover": "Частота раздела",
   "devices.soundBlaster.crystalVoice": "CrystalVoice",
   "devices.soundBlaster.crystalVoiceHint": "Выключает обработку микрофона или включает её снова, как было.",

@@ -1792,6 +1792,8 @@
   "devices.soundBlaster.chSpeakers": "Hoparlörler",
   "devices.soundBlaster.chWhatUHear": "What U Hear (duyduğunuz her şey)",
   "devices.soundBlaster.character": "Karakter",
+  "devices.soundBlaster.creativePreset": "Creative ön ayarı",
+  "devices.soundBlaster.creativePresetHint": "Kullanılan çıkış için Creative App ses modları. Birini seçmek yalnızca farklı olanı değiştirir.",
   "devices.soundBlaster.crossover": "Geçiş frekansı",
   "devices.soundBlaster.crystalVoice": "CrystalVoice",
   "devices.soundBlaster.crystalVoiceHint": "Mikrofon işlemeyi kapatır ya da eski hâliyle yeniden açar.",

@@ -1792,6 +1792,8 @@
   "devices.soundBlaster.chSpeakers": "Caixas de som",
   "devices.soundBlaster.chWhatUHear": "What U Hear (tudo o que você ouve)",
   "devices.soundBlaster.character": "Personagem",
+  "devices.soundBlaster.creativePreset": "Predefinição Creative",
+  "devices.soundBlaster.creativePresetHint": "Os modos de som do Creative App para a saída em uso. Escolher um muda só o que for diferente.",
   "devices.soundBlaster.crossover": "Crossover",
   "devices.soundBlaster.crystalVoice": "CrystalVoice",
   "devices.soundBlaster.crystalVoiceHint": "Desliga o processamento do microfone, ou o liga de novo como estava.",

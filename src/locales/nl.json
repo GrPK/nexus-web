@@ -1792,6 +1792,8 @@
   "devices.soundBlaster.chSpeakers": "Luidsprekers",
   "devices.soundBlaster.chWhatUHear": "What U Hear (alles wat je hoort)",
   "devices.soundBlaster.character": "Personage",
+  "devices.soundBlaster.creativePreset": "Creative-voorinstelling",
+  "devices.soundBlaster.creativePresetHint": "De geluidsmodi van Creative App voor de gebruikte uitgang. Kiezen verandert alleen wat afwijkt.",
   "devices.soundBlaster.crossover": "Scheidingsfrequentie",
   "devices.soundBlaster.crystalVoice": "CrystalVoice",
   "devices.soundBlaster.crystalVoiceHint": "Zet de microfoonbewerking uit, of weer aan zoals die was.",

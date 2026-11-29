@@ -1801,6 +1801,8 @@
   "devices.soundBlaster.chSpeakers": "Głośniki",
   "devices.soundBlaster.chWhatUHear": "What U Hear (wszystko, co słyszysz)",
   "devices.soundBlaster.character": "Postać",
+  "devices.soundBlaster.creativePreset": "Ustawienie Creative",
+  "devices.soundBlaster.creativePresetHint": "Tryby dźwięku Creative App dla używanego wyjścia. Wybór zmienia tylko to, co się różni.",
   "devices.soundBlaster.crossover": "Częstotliwość podziału",
   "devices.soundBlaster.crystalVoice": "CrystalVoice",
   "devices.soundBlaster.crystalVoiceHint": "Wyłącza przetwarzanie mikrofonu albo włącza je z powrotem tak, jak było.",

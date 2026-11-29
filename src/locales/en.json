@@ -1792,6 +1792,8 @@
   "devices.soundBlaster.chSpeakers": "Speakers",
   "devices.soundBlaster.chWhatUHear": "What U Hear (all you hear)",
   "devices.soundBlaster.character": "Character",
+  "devices.soundBlaster.creativePreset": "Creative preset",
+  "devices.soundBlaster.creativePresetHint": "Creative App's sound modes for the output in use. Picking one changes only what differs.",
   "devices.soundBlaster.crossover": "Crossover",
   "devices.soundBlaster.crystalVoice": "CrystalVoice",
   "devices.soundBlaster.crystalVoiceHint": "Turns the microphone processing off, or back on as it was.",

@@ -1792,6 +1792,8 @@
   "devices.soundBlaster.chSpeakers": "音箱",
   "devices.soundBlaster.chWhatUHear": "What U Hear（你听到的所有声音）",
   "devices.soundBlaster.character": "角色",
+  "devices.soundBlaster.creativePreset": "Creative 预设",
+  "devices.soundBlaster.creativePresetHint": "Creative App 针对当前输出的声音模式。选择后只更改不同的部分。",
   "devices.soundBlaster.crossover": "分频点",
   "devices.soundBlaster.crystalVoice": "CrystalVoice",
   "devices.soundBlaster.crystalVoiceHint": "关闭麦克风处理，或按原样重新开启。",
