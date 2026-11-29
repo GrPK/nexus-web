@@ -83,7 +83,6 @@ function HeadsetSection({ state }: { state: AstroA50State }) {
 
 function DeviceSettings({ state, change }: TabProps) {
   const { t } = useTranslation();
-  const notReported = t(`${P}notReported`);
   // A slider's value while it is dragged and until the headset answers.
   const [sidetone, setSidetone] = useState<number | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
