@@ -16,6 +16,25 @@ export type AstroA50BatteryState = 'discharging' | 'charging' | 'full' | 'unknow
 export type AstroA50Tones = 'none' | 'minimal' | 'all';
 export type AstroA50Gate = 'off' | 'night' | 'home' | 'tournament';
 export type AstroA50EqTarget = 'headphones' | 'microphone';
+export type AstroA50Source = 'mic' | 'game' | 'bluetooth' | 'voice' | 'input';
+
+/** One source on the routing page. */
+export interface AstroA50RoutingInput {
+  index: number;
+  source: AstroA50Source;
+  /** 0 to the routing max. */
+  level: number;
+  muted: boolean;
+  /** A source is attached (inferred from the base station's input bits). */
+  connected: boolean;
+}
+
+/** What goes to the Stream Out port: the Stream port level and each source's level and mute. */
+export interface AstroA50Routing {
+  outputLevel: number;
+  max: number;
+  inputs: AstroA50RoutingInput[];
+}
 
 export interface AstroA50EqBand {
   /** Hz. */
@@ -63,17 +82,20 @@ export interface AstroA50State {
   /** 0 to mixMax; the middle is mixMax / 2. */
   mixBalance?: number;
   mixMax?: number;
-  /** Raw level; the scale is not decoded, so it is read-only. */
+  /** 0 to volumeMax. */
   volumeLevel?: number;
+  volumeMax?: number;
   /** 0 to 100. */
   brightness?: number;
   tones?: AstroA50Tones;
   noiseGate?: AstroA50Gate;
   noiseGateOptions: AstroA50Gate[];
-  /** Read-only. */
   sleepMinutes?: number;
+  /** The sleep times that can be set. */
+  sleepOptions: number[];
   headphoneEq?: AstroA50Eq;
   micEq?: AstroA50Eq;
+  routing?: AstroA50Routing;
 }
 
 const BASE = '/devices/astro-a50';
@@ -86,6 +108,14 @@ export const setAstroSidetone = (value: number) => postService<AstroA50State>(`$
 export const setAstroBalance = (value: number) => postService<AstroA50State>(`${BASE}/balance`, { value });
 
 export const setAstroBrightness = (value: number) => postService<AstroA50State>(`${BASE}/brightness`, { value });
+
+export const setAstroVolume = (value: number) => postService<AstroA50State>(`${BASE}/volume`, { value });
+
+export const setAstroSleep = (minutes: number) => postService<AstroA50State>(`${BASE}/sleep`, { value: minutes });
+
+/** A new Stream port level and/or changes to sources; what is left out keeps its value. */
+export const setAstroRouting = (change: { output?: number; inputs?: { index: number; level?: number; muted?: boolean }[] }) =>
+  postService<AstroA50State>(`${BASE}/routing`, change);
 
 export const setAstroTones = (value: AstroA50Tones) => postService<AstroA50State>(`${BASE}/tones`, { value });
 
